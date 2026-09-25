@@ -12,6 +12,9 @@
     "remotion:studio": "remotion studio src/remotion/index.jsx",
     "remotion:still": "remotion still src/remotion/index.jsx BetaTraceAd out/betatrace-ad-frame-210.png --frame=210",
     "remotion:render": "remotion render src/remotion/index.jsx BetaTraceAd out/betatrace-ad.mp4",
+    "launch:studio": "remotion studio src/remotion/launch/index.jsx",
+    "launch:soundtrack": "python3 scripts/launch-soundtrack.py",
+    "launch:render": "remotion render src/remotion/launch/index.jsx BetaTraceLaunch out/betatrace-launch.mp4 --crf=16",
     "test:watch": "vitest"
   },
   "dependencies": {

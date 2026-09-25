@@ -118,3 +118,23 @@ node --test src/lib/*.test.js src/remotion/*.test.js   # dependency-free node:te
 npm run lint                                      # eslint (0 errors expected)
 npm run build                                     # production build via vite build
 ```
+
+## Launch video
+
+`src/remotion/launch/` is a 53-second 1920×1080 product launch video built with Remotion. It has its own
+entry point, separate from the older vertical ad.
+
+- **Real product footage.** Every phone screen is a capture of the running guest demo
+  (`public/launch/screens/`), including a real `log_demo_entry` WebMCP call that produces the "Agent logged"
+  rows.
+- **Offline-safe fonts.** The brand fonts (Fraunces, Instrument Sans, Spline Sans Mono) are bundled in
+  `public/launch/fonts/`, so renders never fetch anything from the network.
+- **Original soundtrack.** `scripts/launch-soundtrack.py` synthesizes the music and sound effects from
+  scratch (120 BPM). Every hit is placed from the cue list in `src/remotion/launch/timeline.json`, so audio and
+  cuts stay in sync when you retime a scene.
+
+```bash
+npm run launch:studio       # preview and scrub in Remotion Studio
+npm run launch:soundtrack   # regenerate public/launch/soundtrack.wav (needs numpy + scipy)
+npm run launch:render       # writes out/betatrace-launch.mp4
+```
