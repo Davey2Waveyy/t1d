@@ -98,7 +98,7 @@ export default function WebMcp({ onOpenDemo }) {
             transition={{ duration: 0.55, ease }}
           >
             <Bot size={12} strokeWidth={1.8} />
-            Browser-native agent tools
+            For AI agents
           </motion.p>
           <motion.h2
             initial={{ opacity: 0, y: 22 }}
@@ -106,8 +106,8 @@ export default function WebMcp({ onOpenDemo }) {
             viewport={{ once: true, margin: '-80px' }}
             transition={{ delay: 0.08, duration: 0.65, ease }}
           >
-            Ask for the week.
-            <em> See every meal in context.</em>
+            Your own assistant
+            <em> can use it too.</em>
           </motion.h2>
           <motion.p
             className="webmcp-lede"
@@ -116,28 +116,20 @@ export default function WebMcp({ onOpenDemo }) {
             viewport={{ once: true, margin: '-80px' }}
             transition={{ delay: 0.16, duration: 0.65, ease }}
           >
-            A WebMCP-aware agent can read and log to the exact same synthetic guest demo you see
-            on screen. Ask it to review the week, record what already happened, or restore the
-            sample data — and the dashboard reflects the result.
+            Betatrace opens the same demo to browser AI agents, so an assistant can read the
+            week or log what already happened the way you would. Same data, same checks, same
+            refusal to talk doses.
           </motion.p>
         </div>
 
         <WebMcpProof />
 
-        <motion.div
-          className="webmcp-technical-head"
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-70px' }}
-          transition={{ duration: 0.6, ease }}
-        >
-          <p className="text-kicker">How it works in the browser</p>
+        <details className="webmcp-details">
+          <summary>How it works, for developers</summary>
           <p>
             Betatrace registers three page-native tools with{' '}
-            <code>document.modelContext.registerTool()</code> — no server and no polyfill.
+            <code>document.modelContext.registerTool()</code> (WebMCP). No server, no polyfill.
           </p>
-        </motion.div>
-
         <div className="webmcp-tools">
           {TOOLS.map((tool, i) => (
             <motion.article
@@ -156,6 +148,7 @@ export default function WebMcp({ onOpenDemo }) {
             </motion.article>
           ))}
         </div>
+        </details>
 
         <motion.div
           className="webmcp-note"
@@ -170,7 +163,7 @@ export default function WebMcp({ onOpenDemo }) {
             they can’t reach Supabase even if asked.
           </p>
           <button className="btn btn-primary btn-sm" onClick={onOpenDemo}>
-            Try it in the live demo
+            Open the live demo
           </button>
         </motion.div>
 

@@ -13,6 +13,7 @@ beforeEach(() => {
   });
   dataService.getMeals.mockResolvedValue({ data: [], error: null });
   dataService.getInsulinDoses.mockResolvedValue({ data: [], error: null });
+  dataService.getNotes.mockResolvedValue({ data: [], error: null });
   dataService.calculateStats.mockReturnValue({
     currentGlucose: 110,
     glucoseTrend: 'stable',
@@ -28,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('useDashboardData', () => {
-  it('fetches all three streams on mount', async () => {
+  it('fetches every stream on mount', async () => {
     const { result } = renderHook(() => useDashboardData());
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -36,6 +37,7 @@ describe('useDashboardData', () => {
     expect(dataService.getGlucoseReadings).toHaveBeenCalledTimes(1);
     expect(dataService.getMeals).toHaveBeenCalledTimes(1);
     expect(dataService.getInsulinDoses).toHaveBeenCalledTimes(1);
+    expect(dataService.getNotes).toHaveBeenCalledTimes(1);
     expect(result.current.stats.currentGlucose).toBe(110);
   });
 

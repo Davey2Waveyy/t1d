@@ -3,7 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingsContext';
-import { useWebMcpTools } from '../hooks/useWebMcpTools';
+import { useWebMcpTools, WEBMCP_STATUS } from '../hooks/useWebMcpTools';
 import WebMcpStatusPill from '../components/v2/shell/WebMcpStatusPill';
 import AppContainer from '../components/v2/shell/AppContainer';
 import TopBar from '../components/v2/shell/TopBar';
@@ -12,6 +12,9 @@ import Home from '../components/v2/screens/Home';
 import Glucose from '../components/v2/screens/Glucose';
 import Meals from '../components/v2/screens/Meals';
 import More from '../components/v2/screens/More';
+import CheckIn from '../components/v2/screens/CheckIn';
+import Timeline from '../components/v2/screens/Timeline';
+import Patterns from '../components/v2/screens/Patterns';
 import MoreInsulin from '../components/v2/screens/MoreInsulin';
 import MoreSettings from '../components/v2/screens/MoreSettings';
 import GlucoseLogSheet from '../components/v2/sheets/GlucoseLogSheet';
@@ -77,7 +80,8 @@ export default function Dashboard() {
           }
         }}
       />
-      {isGuest && (
+      {/* Only worth a line of screen when an agent can actually use the tools. */}
+      {isGuest && webMcpStatus === WEBMCP_STATUS.READY && (
         <div className="px-md pt-sm flex-shrink-0">
           <WebMcpStatusPill status={webMcpStatus} />
         </div>
@@ -86,7 +90,7 @@ export default function Dashboard() {
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={baseLocation.pathname}
-            className="px-md py-md w-full"
+            className="px-md py-md w-full min-h-full flex flex-col"
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
@@ -94,6 +98,9 @@ export default function Dashboard() {
           >
             <Routes location={baseLocation}>
               <Route index element={<Home />} />
+              <Route path="checkin" element={<CheckIn onOpenForms={() => setLogOpen(true)} />} />
+              <Route path="timeline" element={<Timeline />} />
+              <Route path="patterns" element={<Patterns />} />
               <Route path="glucose" element={<Glucose />} />
               <Route path="meals" element={<Meals />} />
               <Route path="more" element={<More />} />
@@ -108,7 +115,7 @@ export default function Dashboard() {
           </motion.div>
         </AnimatePresence>
       </main>
-      <BottomNav onPressLog={() => setLogOpen(true)} />
+      <BottomNav />
 
       <AnimatePresence>
         {SheetComponent && <SheetComponent key={location.pathname} />}

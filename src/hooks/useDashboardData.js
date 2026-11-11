@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { getGlucoseReadings, getMeals, getInsulinDoses, calculateStats, subscribeToDemoDataChanges } from '../lib/dataService';
+import { getGlucoseReadings, getMeals, getInsulinDoses, getNotes, calculateStats, subscribeToDemoDataChanges } from '../lib/dataService';
 import { useSettings } from '../contexts/SettingsContext';
 import { getThresholds, toDisplayGlucose } from '../lib/glucoseUnits';
 import { DEFAULT_SETTINGS } from '../lib/publishConfig';
@@ -55,6 +55,7 @@ export function useDashboardData({ glucoseHours = 24 } = {}) {
     glucose: [],
     meals: [],
     insulin: [],
+    notes: [],
   });
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = useCallback(() => setRefreshKey((key) => key + 1), []);
@@ -68,8 +69,8 @@ export function useDashboardData({ glucoseHours = 24 } = {}) {
     // keeps the effect from re-running on every unrelated settings change.
     const effectSettings = { glucoseUnit, lowThreshold, highThreshold };
 
-    Promise.all([getGlucoseReadings(glucoseHours), getMeals(50), getInsulinDoses(50)])
-      .then(([glucoseResult, mealsResult, insulinResult]) => {
+    Promise.all([getGlucoseReadings(glucoseHours), getMeals(50), getInsulinDoses(50), getNotes()])
+      .then(([glucoseResult, mealsResult, insulinResult, notesResult]) => {
         if (cancelled) return;
 
         const glucose = glucoseResult.data ?? [];
@@ -84,6 +85,7 @@ export function useDashboardData({ glucoseHours = 24 } = {}) {
           glucose,
           meals,
           insulin,
+          notes: notesResult.data ?? [],
         });
       })
       .catch((error) => {

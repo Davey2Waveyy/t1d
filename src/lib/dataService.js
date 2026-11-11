@@ -1,11 +1,12 @@
 import { supabase } from './supabase'
-import { mockGlucoseReadings, mockMeals, mockDoses, mockSettings } from './mockData'
+import { mockGlucoseReadings, mockMeals, mockDoses, mockNotes, mockSettings } from './mockData'
 import { sanitizeStoredSettings } from './publishConfig'
 
 const DEMO_MEALS_KEY = 'betatrace_demo_meals'
 const DEMO_DOSES_KEY = 'betatrace_demo_insulin_doses'
 const DEMO_GLUCOSE_KEY = 'betatrace_demo_glucose_readings'
 const DEMO_SETTINGS_KEY = 'betatrace_settings'
+const NOTES_KEY = 'betatrace_notes'
 export const DEMO_SEVEN_DAY_HOURS = 24 * 7
 export const DEMO_MAX_CHART_POINTS = 336
 
@@ -418,7 +419,84 @@ export function resetDemoData() {
   getStorage().removeItem(DEMO_MEALS_KEY)
   getStorage().removeItem(DEMO_DOSES_KEY)
   getStorage().removeItem(DEMO_GLUCOSE_KEY)
+  getStorage().removeItem(notesKey(null))
   notifyDemoDataChange({ type: 'reset' })
+}
+
+// ============================================
+// NOTES
+// ============================================
+//
+// The everyday details that explain the numbers: a walk, a bad night, feeling
+// shaky. Written by check-ins, read by the timeline and the pattern engine.
+//
+// ponytail: notes are stored on this device for every user, signed in or not.
+// Add a Supabase `notes` table (same RLS as meals) when cross-device sync matters.
+
+const NOTE_KINDS = new Set(['symptom', 'activity', 'life'])
+
+function notesKey(user) {
+  return user ? `${NOTES_KEY}_${user.id}` : `${NOTES_KEY}_guest`
+}
+
+export async function getNotes(limit = 100) {
+  const user = await getCurrentUser()
+  const local = readDemoList(notesKey(user))
+  const all = user ? local : dedupeById([...local, ...mockNotes])
+  return { data: sortByTimestamp(all, 'logged_at').slice(0, limit), error: null }
+}
+
+export async function addNote(note) {
+  try {
+    const text = trimText(note?.text, NOTES_MAX_LENGTH, 'note.text')
+    if (!text) throw new DemoValidationError('note.text is required.', 'note.text')
+
+    const user = await getCurrentUser()
+    const record = {
+      id: generateDemoId('note'),
+      text,
+      kind: NOTE_KINDS.has(note.kind) ? note.kind : 'life',
+      logged_at: normalizeOccurredAt(note.logged_at),
+      source: 'checkin',
+      user_id: user?.id ?? 'guest-uid',
+    }
+    writeDemoList(notesKey(user), [record, ...readDemoList(notesKey(user))])
+    notifyDemoDataChange({ type: 'write', source: 'checkin', created: { note: record } })
+    return { data: record, error: null }
+  } catch (err) {
+    return { data: null, error: toResultError(err) }
+  }
+}
+
+/**
+ * Saves a confirmed check-in draft (see lib/checkin.js). Guests get one
+ * validated, all-or-nothing local write; signed-in users write through the
+ * same Supabase functions the log forms use.
+ */
+export async function saveCheckIn({ occurredAt, meal, insulin, glucose, note }) {
+  try {
+    if (meal || insulin || glucose) {
+      const user = await getCurrentUser()
+      if (!user) {
+        addDemoEntryBatch({ occurredAt, meal, insulin, glucose, source: 'checkin' })
+      } else {
+        const writes = await Promise.all([
+          meal && addMeal({ food_name: meal.foodName, carbs: meal.carbs, meal_type: meal.mealType, logged_at: occurredAt }),
+          insulin && addInsulinDose({ units: insulin.units, insulin_type: insulin.insulinType, brand: insulin.brand ?? '', logged_at: occurredAt }),
+          glucose && addGlucoseReading({ value: toMgDlValue(glucose.value, glucose.unit), unit: glucose.unit, recorded_at: occurredAt }),
+        ])
+        const failed = writes.find((result) => result?.error)
+        if (failed) return { error: failed.error }
+      }
+    }
+    if (note) {
+      const { error } = await addNote({ ...note, logged_at: occurredAt })
+      if (error) return { error }
+    }
+    return { error: null }
+  } catch (err) {
+    return { error: toResultError(err) }
+  }
 }
 
 // ============================================

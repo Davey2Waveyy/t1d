@@ -16,11 +16,11 @@ export default function Footer({ onOpenDemo }) {
           transition={{ duration: 0.7, ease }}
         >
           <h2>
-            Ready to<em> review your week?</em>
+            Ready to<em> check in?</em>
           </h2>
           <p>Open the guest demo in your browser. No account or installation required.</p>
           <button className="btn btn-primary btn-lg" onClick={onOpenDemo}>
-            Open the live demo
+            Try a check-in
             <span className="btn-orb"><ArrowRight size={15} strokeWidth={2} /></span>
           </button>
         </motion.div>
@@ -32,7 +32,7 @@ export default function Footer({ onOpenDemo }) {
               <span className="landing-logo-word">Betatrace</span>
             </span>
             <p>
-              A preview demo for Type 1 diabetes logging and pattern review,
+              A preview check-in companion for Type 1 diabetes,
               named after the beta cells that produce insulin.
             </p>
           </div>
@@ -40,9 +40,9 @@ export default function Footer({ onOpenDemo }) {
           <nav className="footer-cols" aria-label="Footer">
             <div className="footer-col">
               <h3>Product</h3>
-              <a href="#features">Features</a>
               <a href="#how-it-works">How it works</a>
-              <a href="#ask-beta">Ask Beta</a>
+              <a href="#patterns">Patterns</a>
+              <a href="#visits">Appointments</a>
               <Link to="/changelog">Changelog</Link>
             </div>
             <div className="footer-col">

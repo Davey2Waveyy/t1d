@@ -5,13 +5,14 @@ import ResetDemoDataSheet from '../sheets/ResetDemoDataSheet';
 import { useAuth } from '../../../contexts/AuthContext';
 
 const live = [
+  { to: '/dashboard/glucose', icon: 'water_drop', label: 'Glucose', description: 'Trends and time in range' },
+  { to: '/dashboard/meals', icon: 'restaurant', label: 'Meals', description: 'Carbs by day' },
   { to: 'insulin', icon: 'vaccines', label: 'Insulin', description: 'History' },
   { to: 'settings', icon: 'settings', label: 'Settings', description: 'Targets, ICR, preferences' },
 ];
 
 const sandbox = [
   { icon: 'science', label: 'ICR Predictor', description: 'Estimate ratios from meal and dose history' },
-  { icon: 'auto_awesome', label: 'Pattern Alerts', description: 'Highlight recurring highs and lows' },
 ];
 
 export default function More() {
@@ -22,8 +23,7 @@ export default function More() {
     <div className="flex flex-col gap-lg">
       <div className="flex flex-col gap-xs">
         <h1 className="font-body text-title-lg text-text-primary">More</h1>
-        <p className="font-body text-body-base text-text-secondary">Tools and preferences.</p>
-      </div>
+              </div>
 
       <section className="flex flex-col gap-sm">
         <h2 className="text-label-caps text-text-secondary uppercase tracking-widest">Tools</h2>

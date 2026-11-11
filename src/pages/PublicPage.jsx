@@ -77,7 +77,9 @@ const publicPageContent = {
       {
         title: 'Recent progress',
         copy: [
-          'Landing experience refined to communicate Betatrace as a preview demo for personal logging and pattern review.',
+          'Check-ins: say what happened in one sentence and Beta drafts the entries for you to confirm. Runs in the browser; nothing is sent to a server.',
+          'One timeline for meals, insulin, readings, and everyday notes such as a walk or a rough night.',
+          'Patterns and a visit summary: what repeated over the last seven days, with the count behind it and questions to bring to an appointment.',
           'Dashboard work now prioritizes a reliable guest demo, local entries, and account sync that fails gracefully.',
           'Footer and public route wiring provide complete navigation across product, legal, and contact pages.',
         ],

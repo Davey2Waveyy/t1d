@@ -15,45 +15,13 @@ function atTime(daysAgo, hour, minute) {
   return date.toISOString();
 }
 
-// If a "today" slot hasn't happened yet, roll it back a day so entries
-// never sit in the future.
+// If a "today" slot hasn't happened yet, roll it back a full week so entries
+// never sit in the future and never collide with yesterday's slot. (A slot
+// later in the day than "now" is still inside the seven-day window.)
 function pastTime(daysAgo, hour, minute) {
   const iso = atTime(daysAgo, hour, minute);
-  return new Date(iso) > now ? atTime(daysAgo + 1, hour, minute) : iso;
+  return new Date(iso) > now ? atTime(daysAgo + 7, hour, minute) : iso;
 }
-
-const meals = [
-  { hour: 8.2, rise: 42, width: 1.4 },
-  { hour: 13.1, rise: 58, width: 1.8 },
-  { hour: 19.4, rise: 72, width: 2.1 },
-  { hour: 22.2, rise: 24, width: 1.1 },
-];
-
-function seededNoise(index) {
-  return Math.sin(index * 12.9898) * 7 + Math.sin(index * 4.73) * 4;
-}
-
-export const mockGlucoseReadings = Array.from({ length: 7 * 24 * 6 }, (_, i) => {
-  const time = subtractHours(i / 6);
-  const date = new Date(time);
-  const hour = date.getHours() + date.getMinutes() / 60;
-  const overnightDrift = hour < 5 ? -8 + hour * 2 : 0;
-  const morningRise = Math.max(0, 18 - Math.abs(hour - 6.7) * 9);
-  const circadian = Math.sin((hour - 4) / 24 * Math.PI * 2) * 10;
-  const mealEffect = meals.reduce((sum, meal) => {
-    const distance = Math.min(Math.abs(hour - meal.hour), Math.abs(hour + 24 - meal.hour), Math.abs(hour - 24 - meal.hour));
-    return sum + meal.rise * Math.exp(-(distance * distance) / (2 * meal.width * meal.width));
-  }, 0);
-  const correctionDip = hour > 15 && hour < 17 ? -20 : 0;
-  const value = Math.round(104 + overnightDrift + morningRise + circadian + mealEffect + correctionDip + seededNoise(i));
-
-  return {
-    id: `mock-g-${i}`,
-    recorded_at: time,
-    value: Math.max(50, Math.min(350, value)),
-    user_id: 'guest-uid'
-  };
-}).reverse();
 
 const mealTemplates = {
   Breakfast: [
@@ -85,6 +53,65 @@ export const mockMeals = Array.from({ length: 7 }, (_, day) => {
     };
   });
 }).flat();
+
+// Dinners followed by a logged walk. The glucose series below gives those
+// nights a smaller rise, so the demo has one real "lived detail explains the
+// numbers" pattern to find. Synthetic, like everything else in this file.
+const WALK_DINNER_IDS = new Set(['m-3-2', 'm-4-2']);
+
+function minutesAfter(iso, minutes) {
+  return new Date(new Date(iso).getTime() + minutes * 60 * 1000).toISOString();
+}
+
+function mealTime(id) {
+  return mockMeals.find((meal) => meal.id === id).logged_at;
+}
+
+export const mockNotes = [
+  { id: 'n-walk-3', logged_at: minutesAfter(mealTime('m-3-2'), 35), text: '20 min walk after dinner', kind: 'activity' },
+  { id: 'n-walk-4', logged_at: minutesAfter(mealTime('m-4-2'), 30), text: 'Walked the dog after dinner', kind: 'activity' },
+  { id: 'n-shaky', logged_at: atTime(2, 22, 40), text: 'Felt a bit shaky before bed', kind: 'symptom' },
+  { id: 'n-sleep', logged_at: atTime(5, 7, 5), text: 'Slept badly, up around 3am', kind: 'life' },
+  { id: 'n-stress', logged_at: atTime(1, 16, 20), text: 'Stressful afternoon, deadline at work', kind: 'life' },
+].map((note) => ({ ...note, user_id: 'guest-uid' }));
+
+function seededNoise(index) {
+  return Math.sin(index * 12.9898) * 7 + Math.sin(index * 4.73) * 4;
+}
+
+// Post-meal response: nothing before the meal, peak about 70 minutes after,
+// then a slow return. Rise scales with the carbs actually logged for that meal.
+const PEAK_HOURS = 1.2;
+const RISE_PER_GRAM = 0.95;
+const mealEffects = mockMeals.map((meal) => ({
+  at: new Date(meal.logged_at).getTime(),
+  rise: meal.carbs * RISE_PER_GRAM * (WALK_DINNER_IDS.has(meal.id) ? 0.5 : 1),
+}));
+
+function mealEffectAt(timestamp) {
+  return mealEffects.reduce((sum, meal) => {
+    const hours = (timestamp - meal.at) / 3600000;
+    if (hours <= 0 || hours > 8) return sum;
+    return sum + meal.rise * (hours / PEAK_HOURS) * Math.exp(1 - hours / PEAK_HOURS);
+  }, 0);
+}
+
+export const mockGlucoseReadings = Array.from({ length: 7 * 24 * 6 }, (_, i) => {
+  const time = subtractHours(i / 6);
+  const date = new Date(time);
+  const hour = date.getHours() + date.getMinutes() / 60;
+  const overnightDrift = hour < 5 ? -8 + hour * 2 : 0;
+  const morningRise = Math.max(0, 18 - Math.abs(hour - 6.7) * 9);
+  const circadian = Math.sin((hour - 4) / 24 * Math.PI * 2) * 10;
+  const value = Math.round(104 + overnightDrift + morningRise + circadian + mealEffectAt(date.getTime()) + seededNoise(i));
+
+  return {
+    id: `mock-g-${i}`,
+    recorded_at: time,
+    value: Math.max(50, Math.min(350, value)),
+    user_id: 'guest-uid'
+  };
+}).reverse();
 
 export const mockDoses = [
   { id: 'd1', logged_at: pastTime(0, 7, 52), units: 4.5, insulin_type: 'Bolus', brand: 'Humalog' },

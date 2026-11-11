@@ -4,8 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import Hero from '../components/landing/Hero';
-import Features from '../components/landing/Features';
-import HowItWorks from '../components/landing/HowItWorks';
+import Story from '../components/landing/Story';
 import WebMcp from '../components/landing/WebMcp';
 import Safety from '../components/landing/Safety';
 import Faq from '../components/landing/Faq';
@@ -14,9 +13,9 @@ import LoginModal from '../components/auth/LoginModal';
 import '../components/landing/landing.css';
 
 const NAV_LINKS = [
-  { href: '#features', label: 'Features' },
   { href: '#how-it-works', label: 'How it works' },
-  { href: '#webmcp', label: 'WebMCP' },
+  { href: '#patterns', label: 'Patterns' },
+  { href: '#visits', label: 'Appointments' },
   { href: '#safety', label: 'Safety' },
 ];
 
@@ -31,7 +30,7 @@ export default function Landing() {
     continueAsGuest();
     setShowLogin(false);
     setMenuOpen(false);
-    navigate('/dashboard');
+    navigate('/dashboard/checkin');
   };
 
   useEffect(() => {
@@ -72,7 +71,7 @@ export default function Landing() {
 
           <div className="landing-nav-actions">
             <button className="btn btn-ghost btn-sm" onClick={() => setShowLogin(true)}>Sign in</button>
-            <button className="btn btn-primary btn-sm" onClick={enterDemo}>Open the demo</button>
+            <button className="btn btn-primary btn-sm" onClick={enterDemo}>Try a check-in</button>
           </div>
 
           <button
@@ -130,7 +129,7 @@ export default function Landing() {
               <button className="btn btn-glass btn-lg" onClick={() => { setShowLogin(true); setMenuOpen(false); }}>
                 Sign in
               </button>
-              <button className="btn btn-primary btn-lg" onClick={enterDemo}>Open the demo</button>
+              <button className="btn btn-primary btn-lg" onClick={enterDemo}>Try a check-in</button>
             </motion.div>
           </motion.div>
         )}
@@ -138,10 +137,9 @@ export default function Landing() {
 
       <main id="main">
         <Hero onOpenDemo={enterDemo} />
-        <Features />
-        <HowItWorks />
-        <WebMcp onOpenDemo={enterDemo} />
+        <Story />
         <Safety />
+        <WebMcp onOpenDemo={enterDemo} />
         <Faq />
       </main>
 

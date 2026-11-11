@@ -5,15 +5,19 @@ const ease = [0.23, 1, 0.32, 1];
 const QA = [
   {
     q: 'Is this a real product?',
-    a: 'Betatrace is a working preview. The logging, charts, and browser tools function, but it is not a released medical product.',
+    a: 'Betatrace is a working preview. Check-ins, the timeline, patterns, and the visit summary all function, but it is not a released medical product.',
   },
   {
-    q: 'Do I need an account?',
-    a: 'No. The demo runs entirely in guest mode. Entries you add are stored in your browser and never leave your device.',
+    q: 'Is Beta an AI model?',
+    a: 'Not in this preview. Beta reads your sentence with a fixed set of rules that run in your browser, so nothing you type is sent anywhere. It always shows you what it understood before saving.',
   },
   {
     q: 'Can it tell me how much insulin to take?',
-    a: 'No, deliberately. It records what you log and describes patterns. Dosing decisions belong with you and your clinician.',
+    a: 'No, deliberately. It records what you tell it and describes what repeats. Dosing decisions belong with you and your clinician.',
+  },
+  {
+    q: 'Do I need an account?',
+    a: 'No. The demo runs in guest mode on sample data. Entries you add are stored in your browser and never leave your device.',
   },
   {
     q: 'Why “Betatrace”?',

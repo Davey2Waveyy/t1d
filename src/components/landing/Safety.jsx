@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Stethoscope, HardDrive, Ban } from 'lucide-react';
+import { ListChecks, HardDrive, Ban } from 'lucide-react';
 
 const ease = [0.23, 1, 0.32, 1];
 
@@ -7,7 +7,7 @@ const PRINCIPLES = [
   {
     icon: Ban,
     title: 'Not medical advice',
-    copy: 'Betatrace records information and helps you review patterns. It does not recommend doses, corrections, or treatment changes.',
+    copy: 'Beta records what you tell it and describes what repeats. Ask it about a dose and it says no, then points you back to your care team.',
   },
   {
     icon: HardDrive,
@@ -15,9 +15,9 @@ const PRINCIPLES = [
     copy: 'Guest mode keeps every entry in your browser’s local storage. Nothing is uploaded, tracked, or shared. Clearing your browser data removes it completely.',
   },
   {
-    icon: Stethoscope,
-    title: 'Useful at your next appointment',
-    copy: 'Use your history to prepare specific questions for your care team. Follow your prescribed care plan for treatment decisions.',
+    icon: ListChecks,
+    title: 'You confirm every entry',
+    copy: 'Beta shows you what it understood and waits for your OK. Nothing reaches your timeline until you tap Save.',
   },
 ];
 
