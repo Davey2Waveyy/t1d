@@ -23,6 +23,7 @@ import Toast from '../components/v2/ui/Toast';
 import IOSInstallPrompt from '../components/v2/ui/IOSInstallPrompt';
 import PreviewNotice from '../components/v2/ui/PreviewNotice';
 import { useOnline } from '../hooks/useOnline';
+import { useDexcomSync } from '../hooks/useDexcomSync';
 
 // Sheets render over the screen they were opened from (background location
 // pattern); a direct URL hit falls back to the home screen underneath.
@@ -41,6 +42,7 @@ export default function Dashboard() {
   const { user, isGuest } = useAuth();
   const { settings } = useSettings();
   const online = useOnline();
+  useDexcomSync();
   const location = useLocation();
   const reduced = useReducedMotion();
   const mainRef = useRef(null);

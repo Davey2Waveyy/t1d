@@ -7,6 +7,7 @@ import Field, { inputCls } from '../ui/Field';
 import StepperInput from '../ui/StepperInput';
 import BackLink from '../ui/BackLink';
 import ScreenSkeleton from '../ui/Skeleton';
+import DexcomSection from '../settings/DexcomSection';
 
 const DEFAULT_FORM = {
   timezone: 'America/New_York',
@@ -123,6 +124,7 @@ export default function MoreSettings() {
   }
 
   return (
+    <div className="flex flex-col gap-md">
     <form onSubmit={save} className="flex flex-col gap-md">
       <div className="flex flex-col gap-xs">
         <BackLink to="/dashboard/more" label="More" />
@@ -213,5 +215,8 @@ export default function MoreSettings() {
         {saving ? 'Saving...' : 'Save changes'}
       </button>
     </form>
+    {/* its own form: it has its own submit, and forms can't nest */}
+    <DexcomSection />
+    </div>
   );
 }
