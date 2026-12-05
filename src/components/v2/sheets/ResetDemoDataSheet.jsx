@@ -23,7 +23,7 @@ export default function ResetDemoDataSheet({ open, onOpenChange }) {
           type="button"
           onClick={confirmReset}
           disabled={resetting}
-          className="bg-glucose-low text-on-primary py-md rounded-full font-medium disabled:opacity-50 active:scale-[0.98] transition-transform"
+          className="bg-glucose-low text-[#111214] py-md rounded-lg font-medium disabled:opacity-50 active:scale-[0.98] transition-transform"
         >
           {resetting ? 'Resetting…' : 'Reset demo data'}
         </button>

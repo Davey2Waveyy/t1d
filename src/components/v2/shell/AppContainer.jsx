@@ -1,6 +1,6 @@
 export default function AppContainer({ children }) {
   return (
-    <div className="min-h-dvh bg-surface-base text-text-primary font-body antialiased flex justify-center selection:bg-primary-container selection:text-on-primary-container min-[560px]:h-dvh min-[560px]:items-center min-[560px]:overflow-hidden min-[560px]:px-6 min-[560px]:py-6 min-[560px]:bg-[radial-gradient(90rem_50rem_at_80%_-10rem,rgba(30,125,95,0.07),transparent_62%),radial-gradient(70rem_44rem_at_0%_110%,rgba(199,126,31,0.06),transparent_60%),linear-gradient(180deg,#f6f3ea,#efeadd)]">
+    <div className="min-h-dvh bg-surface-base text-text-primary font-body antialiased flex justify-center selection:bg-primary-container selection:text-on-primary-container min-[560px]:h-dvh min-[560px]:items-center min-[560px]:overflow-hidden min-[560px]:px-6 min-[560px]:py-6 min-[560px]:bg-[#E8E8E5]">
       <div
         data-testid="phone-frame"
         className="contents min-[560px]:relative min-[560px]:flex min-[560px]:h-[844px] min-[560px]:max-h-[calc(100dvh-3rem)] min-[560px]:w-[390px] min-[560px]:flex-col min-[560px]:overflow-hidden min-[560px]:rounded-[52px] min-[560px]:border-[7px] min-[560px]:border-[#fffefa] min-[560px]:bg-surface-base min-[560px]:shadow-[0_0_0_1px_rgba(28,43,36,0.12),inset_0_0_0_1px_rgba(255,255,255,0.08),0_60px_120px_-38px_rgba(28,43,36,0.55),0_24px_48px_-24px_rgba(28,43,36,0.35)]"

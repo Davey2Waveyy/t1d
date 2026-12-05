@@ -1,7 +1,7 @@
 export default function Field({ label, unit, children }) {
   return (
     <label className="flex flex-col gap-xs">
-      <span className="text-label-caps text-text-secondary uppercase tracking-widest">
+      <span className="text-label-caps text-text-secondary">
         {label}{unit && <span className="ml-1 text-text-muted">({unit})</span>}
       </span>
       {children}

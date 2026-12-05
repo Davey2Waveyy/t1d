@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import ComingSoonCard from '../cards/ComingSoonCard';
 import ResetDemoDataSheet from '../sheets/ResetDemoDataSheet';
 import { useAuth } from '../../../contexts/AuthContext';
 
 const live = [
   { to: 'insulin', icon: 'vaccines', label: 'Insulin', description: 'History' },
-  { to: 'settings', icon: 'settings', label: 'Settings', description: 'Targets, ICR, preferences' },
-];
-
-const sandbox = [
-  { icon: 'science', label: 'ICR Predictor', description: 'Estimate ratios from meal and dose history' },
-  { icon: 'auto_awesome', label: 'Pattern Alerts', description: 'Highlight recurring highs and lows' },
+  { to: 'settings', icon: 'settings', label: 'Settings', description: 'Dexcom, targets, ICR' },
 ];
 
 export default function More() {
@@ -26,7 +20,7 @@ export default function More() {
       </div>
 
       <section className="flex flex-col gap-sm">
-        <h2 className="text-label-caps text-text-secondary uppercase tracking-widest">Tools</h2>
+        <h2 className="text-label-caps text-text-secondary">Tools</h2>
         <div className="flex flex-col gap-2">
           {live.map((item) => (
             <Link
@@ -49,7 +43,7 @@ export default function More() {
 
       {isGuest && (
         <section className="flex flex-col gap-sm">
-          <h2 className="text-label-caps text-text-secondary uppercase tracking-widest">Demo</h2>
+          <h2 className="text-label-caps text-text-secondary">Demo</h2>
           <button
             type="button"
             onClick={() => setResetOpen(true)}
@@ -60,20 +54,13 @@ export default function More() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-body text-body-base text-text-primary truncate">Reset demo data</div>
-              <div className="font-mono text-[11px] text-text-secondary truncate">Clear added entries, restore the seeded demo</div>
+              <div className="font-mono text-[11px] text-text-secondary truncate">Back to the sample entries</div>
             </div>
             <span className="material-symbols-outlined text-text-muted">chevron_right</span>
           </button>
           <ResetDemoDataSheet open={resetOpen} onOpenChange={setResetOpen} />
         </section>
       )}
-
-      <section className="flex flex-col gap-sm">
-        <h2 className="text-label-caps text-text-secondary uppercase tracking-widest">Coming soon</h2>
-        <div className="flex flex-col gap-2">
-          {sandbox.map((item) => <ComingSoonCard key={item.label} {...item} badgeLabel="Optional" />)}
-        </div>
-      </section>
 
       <a
         href="https://www.linkedin.com/in/david-cilliers/"

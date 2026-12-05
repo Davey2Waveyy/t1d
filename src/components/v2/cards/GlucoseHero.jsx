@@ -10,9 +10,9 @@ const TREND = {
 
 const STATUS = (value, thresholds) => {
   if (value == null) return { label: '—', tone: 'text-secondary', icon: 'remove' };
-  if (value < thresholds.low) return { label: 'LOW', tone: 'glucose-low', icon: 'arrow_cool_down' };
-  if (value > thresholds.high) return { label: 'HIGH', tone: 'glucose-high', icon: 'arrow_warm_up' };
-  return { label: 'IN RANGE', tone: 'glucose-normal', icon: 'check_circle' };
+  if (value < thresholds.low) return { label: 'Low', tone: 'glucose-low', icon: 'arrow_cool_down' };
+  if (value > thresholds.high) return { label: 'High', tone: 'glucose-high', icon: 'arrow_warm_up' };
+  return { label: 'In range', tone: 'glucose-normal', icon: 'check_circle' };
 };
 
 export default function GlucoseHero({ value, trend, updatedAt, unit = 'mg/dL', target, thresholds = { low: 70, high: 180 } }) {
@@ -21,10 +21,8 @@ export default function GlucoseHero({ value, trend, updatedAt, unit = 'mg/dL', t
 
   return (
     <div className="bg-surface-raised border border-border-subtle rounded-2xl p-5 flex flex-col gap-md relative overflow-hidden shadow-raise">
-      <div className={`absolute -top-14 -right-14 w-44 h-44 rounded-full blur-3xl bg-${status.tone}/10 pointer-events-none`} />
-
       <div className="flex justify-between items-start relative">
-        <span className="text-label-caps text-text-secondary uppercase tracking-widest">Current glucose</span>
+        <span className="text-label-caps text-text-secondary">Current glucose</span>
         <div className={`bg-${status.tone}/10 text-${status.tone} px-2 py-1 rounded-full border border-${status.tone}/30 flex items-center gap-1`}>
           <span className="material-symbols-outlined text-[13px]">{status.icon}</span>
           <span className="text-label-caps">{status.label}</span>

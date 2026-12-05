@@ -26,7 +26,7 @@ export default function PreviewNotice({ onAccept }) {
             <span className="material-symbols-outlined">health_and_safety</span>
           </div>
           <div>
-            <p className="font-body text-[12px] font-semibold uppercase tracking-widest text-primary">Preview demo</p>
+            <p className="font-body text-[12px] font-semibold text-primary">Preview demo</p>
             <h2 className="font-body text-title-lg text-text-primary">Safety first</h2>
           </div>
         </div>

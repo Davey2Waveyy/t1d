@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
 import { mockGlucoseReadings, mockMeals, mockDoses, mockSettings } from './mockData'
 import { sanitizeStoredSettings } from './publishConfig'
+import { getDexcomGlucose, isDexcomConnected, subscribeToDexcomChanges } from './dexcomShare'
 
 const DEMO_MEALS_KEY = 'betatrace_demo_meals'
 const DEMO_DOSES_KEY = 'betatrace_demo_insulin_doses'
@@ -69,7 +70,11 @@ function notifyDemoDataChange(detail) {
  */
 export function subscribeToDemoDataChanges(listener) {
   demoDataListeners.add(listener)
-  return () => demoDataListeners.delete(listener)
+  const offDexcom = subscribeToDexcomChanges((detail) => listener({ ...detail, source: 'dexcom' }))
+  return () => {
+    demoDataListeners.delete(listener)
+    offDexcom()
+  }
 }
 
 function generateDemoId(prefix) {
@@ -286,21 +291,27 @@ function validateInsulinInput(insulin) {
  * tool pull from.
  */
 export function getDemoSnapshot() {
+  // With Dexcom connected the seeded samples drop out entirely, so real CGM data is never mixed
+  // with synthetic glucose, meals, or insulin (Beta's patterns would otherwise read fake data).
+  const live = isDexcomConnected()
   return {
     glucose: sortByTimestamp(
-      dedupeById([...readDemoList(DEMO_GLUCOSE_KEY), ...mockGlucoseReadings]),
+      dedupeById([...readDemoList(DEMO_GLUCOSE_KEY), ...(live ? getDexcomGlucose() : mockGlucoseReadings)]),
       'recorded_at',
     ),
     meals: sortByTimestamp(
-      dedupeById([...readDemoList(DEMO_MEALS_KEY), ...mockMeals]),
+      dedupeById([...readDemoList(DEMO_MEALS_KEY), ...(live ? [] : mockMeals)]),
       'logged_at',
     ),
     insulin: sortByTimestamp(
-      dedupeById([...readDemoList(DEMO_DOSES_KEY), ...mockDoses]),
+      dedupeById([...readDemoList(DEMO_DOSES_KEY), ...(live ? [] : mockDoses)]),
       'logged_at',
     ),
   }
 }
+
+/** True when the guest store is showing real Dexcom data instead of the seeded samples. */
+export const isLiveDexcomMode = () => isDexcomConnected()
 
 /**
  * Canonical guest-demo timeline used by both the glucose chart and WebMCP.

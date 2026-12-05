@@ -31,7 +31,7 @@ export default function StepperInput({
 
   return (
     <label className="flex flex-col gap-xs" htmlFor={id}>
-      <span className="text-label-caps text-text-secondary uppercase tracking-widest">
+      <span className="text-label-caps text-text-secondary">
         {label}
         {unit && <span className="ml-1 text-text-muted">({unit})</span>}
       </span>

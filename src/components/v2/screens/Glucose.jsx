@@ -84,7 +84,7 @@ export default function Glucose() {
         <>
           <div className="grid grid-cols-2 gap-sm">
             <StatCard label="Avg Glucose" value={toDisplayGlucose(stats?.avgGlucose, settings.glucoseUnit)} unit={settings.glucoseUnit} />
-            <StatCard label="GMI" value={stats?.estimatedA1C} unit="%" />
+            <StatCard label="GMI" value={stats?.estimatedA1C} unit="%" decimals={1} />
           </div>
 
           <div className="flex flex-col gap-sm">

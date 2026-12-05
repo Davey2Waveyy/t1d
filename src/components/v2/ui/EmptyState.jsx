@@ -11,7 +11,7 @@ export default function EmptyState({ icon = 'database', title, description, acti
         <button
           type="button"
           onClick={onAction}
-          className="relative mt-sm bg-primary text-on-primary px-lg py-sm rounded-full font-body text-body-base font-medium shadow-[0_10px_24px_-10px_rgba(75,224,180,0.5)] hover:scale-[1.03] active:scale-95 transition-transform duration-200 ease-out-strong"
+          className="relative mt-sm bg-primary text-on-primary px-lg py-sm rounded-lg font-body text-body-base font-medium hover:scale-[1.03] active:scale-95 transition-transform duration-200 ease-out-strong"
         >
           {action}
         </button>

@@ -74,7 +74,7 @@ export default function MealLogSheet() {
         </Field>
         {!online && <p className="text-glucose-high text-body-base">You're offline - reconnect to save this meal.</p>}
         {error && <p className="text-glucose-low text-body-base">{error}</p>}
-        <button type="submit" disabled={!online || saving} className="mt-sm bg-primary text-on-primary py-md rounded-full font-medium disabled:opacity-50 active:scale-[0.98] transition-transform">
+        <button type="submit" disabled={!online || saving} className="mt-sm bg-primary text-on-primary py-md rounded-lg font-medium disabled:opacity-50 active:scale-[0.98] transition-transform">
           {!online ? 'Offline - try later' : (saving ? 'Saving...' : 'Save meal')}
         </button>
       </form>
