@@ -1,25 +1,150 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Field, { inputCls } from '../ui/Field';
+import Sheet from '../ui/Sheet';
 import { useSettings } from '../../../contexts/SettingsContext';
 import {
   DEXCOM_REGIONS,
+  canRememberPassword,
   connectDexcom,
   disconnectDexcom,
   explainDexcomError,
   getDexcomConnection,
   getDexcomGlucose,
+  needsDexcomLogin,
   subscribeToDexcomChanges,
   syncDexcom,
 } from '../../../lib/dexcomShare';
 
-const sectionCls = 'bg-surface-raised border border-border-subtle rounded-lg p-sm sm:p-md flex flex-col gap-sm';
-const btnPrimary = 'bg-primary text-on-primary py-sm px-md rounded-full font-body text-body-base font-semibold disabled:opacity-50 active:scale-[0.98] transition-transform';
-const btnQuiet = 'border border-border-default text-text-primary py-sm px-md rounded-full font-body text-body-base disabled:opacity-50';
+const btnPrimary = 'h-11 px-md rounded-lg bg-primary text-on-primary font-body text-body-base font-semibold disabled:opacity-50 transition-opacity';
+const btnQuiet = 'h-11 px-md rounded-lg border border-border-default text-text-primary font-body text-body-base font-medium disabled:opacity-50';
 
-function minutesAgo(iso) {
+const PROMISES = [
+  { icon: 'visibility', title: 'Reads glucose only', body: 'Readings and trend arrows. BetaTrace can’t change anything in your Dexcom account.' },
+  { icon: 'lock', title: 'Your login goes straight to Dexcom', body: 'Sent from this device to Dexcom over HTTPS. No BetaTrace server ever sees it.' },
+  { icon: 'link_off', title: 'Disconnect any time', body: 'Removes your login and every Dexcom reading from this device.' },
+];
+
+function ago(iso) {
   if (!iso) return null;
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`;
+}
+
+function ConnectSheet({ open, onOpenChange, conn, reconnect }) {
+  const ids = useId();
+  const [form, setForm] = useState({ accountName: '', password: '', region: 'ous', remember: true });
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await connectDexcom({
+        ...form,
+        remember: form.remember && canRememberPassword(),
+        accountName: reconnect ? conn.accountName : form.accountName,
+        region: reconnect ? conn.region : form.region,
+      });
+      setForm((f) => ({ ...f, password: '' }));
+      onOpenChange(false);
+    } catch (err) {
+      setError(explainDexcomError(err.code) ?? 'Could not connect to Dexcom.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={reconnect ? 'Sign in to Dexcom again' : 'Connect Dexcom'}>
+      <form onSubmit={submit} className="flex flex-col gap-md">
+        {!reconnect && (
+          <ul className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
+            {PROMISES.map((p) => (
+              <li key={p.title} className="flex gap-sm p-sm">
+                <span className="material-symbols-outlined text-[20px] text-text-secondary" aria-hidden="true">{p.icon}</span>
+                <div className="flex flex-col">
+                  <span className="font-body text-body-base font-medium text-text-primary">{p.title}</span>
+                  <span className="font-body text-[13px] leading-snug text-text-secondary">{p.body}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {reconnect ? (
+          <p className="font-body text-body-base text-text-secondary">
+            Signed in as <span className="text-text-primary">{conn.accountName}</span>. Enter your Dexcom password to keep readings coming in.
+          </p>
+        ) : (
+          <Field label="Dexcom email or username">
+            <input className={inputCls} autoComplete="username" autoCapitalize="none" spellCheck={false} value={form.accountName} onChange={set('accountName')} required />
+          </Field>
+        )}
+
+        <Field label="Password">
+          <div className="relative">
+            <input
+              className={`${inputCls} w-full pr-12`}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={form.password}
+              onChange={set('password')}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-text-secondary"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{showPassword ? 'visibility_off' : 'visibility'}</span>
+            </button>
+          </div>
+        </Field>
+
+        {!reconnect && (
+          <Field label="Where your Dexcom account is">
+            <select className={inputCls} value={form.region} onChange={set('region')}>
+              {Object.entries(DEXCOM_REGIONS).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
+            </select>
+          </Field>
+        )}
+
+        {canRememberPassword() && (
+          <label htmlFor={`${ids}-remember`} className="flex items-start gap-sm">
+            <input id={`${ids}-remember`} type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={form.remember} onChange={set('remember')} />
+            <span className="flex flex-col">
+              <span className="font-body text-body-base text-text-primary">Stay signed in</span>
+              <span className="font-body text-[13px] text-text-secondary">Your password is kept encrypted on this device only.</span>
+            </span>
+          </label>
+        )}
+
+        {error && (
+          <p role="alert" className="flex items-start gap-sm rounded-lg border border-glucose-low/30 bg-glucose-low/10 p-sm font-body text-body-base text-text-primary">
+            <span className="material-symbols-outlined text-[20px] text-glucose-low" aria-hidden="true">error</span>
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
+          {busy ? 'Connecting…' : reconnect ? 'Sign in' : 'Connect'}
+        </button>
+
+        {!reconnect && (
+          <p className="font-body text-[13px] text-text-muted">
+            Needs Share turned on in the Dexcom app. This is an unofficial connection for personal use; keep relying on your
+            Dexcom alerts for treatment decisions.
+          </p>
+        )}
+      </form>
+    </Sheet>
+  );
 }
 
 export default function DexcomSection() {
@@ -27,31 +152,20 @@ export default function DexcomSection() {
   const mgdl = (settings?.glucoseUnit ?? settings?.glucose_unit) === 'mg/dL';
   const [conn, setConn] = useState(() => getDexcomConnection());
   const [latest, setLatest] = useState(() => getDexcomGlucose()[0] ?? null);
-  const [form, setForm] = useState({ accountName: '', password: '', region: 'ous', remember: false });
+  // Mode is fixed when the sheet opens, so connecting doesn't flip it to the reconnect form mid-close;
+  // `opens` remounts the sheet (fresh form) only when it opens.
+  const [sheet, setSheet] = useState({ open: false, reconnect: false, opens: 0 });
+  const openSheet = () => setSheet((s) => ({ open: true, reconnect: Boolean(conn), opens: s.opens + 1 }));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
 
   useEffect(() => subscribeToDexcomChanges(() => {
     setConn(getDexcomConnection());
     setLatest(getDexcomGlucose()[0] ?? null);
   }), []);
 
-  const needsLogin = !conn || (conn.lastError && /PasswordInvalid|AccountNotFound|MaxAttempts|AccountLocked|SessionExpired/i.test(conn.lastError));
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-
-  async function connect(event) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await connectDexcom({ ...form, accountName: form.accountName || conn?.accountName, region: conn?.region ?? form.region });
-      setForm((f) => ({ ...f, password: '' }));
-    } catch (err) {
-      setError(explainDexcomError(err.code) ?? 'Could not connect to Dexcom.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const needsLogin = needsDexcomLogin(conn?.lastError);
+  const live = conn && !needsLogin;
+  const status = live ? 'Live' : needsLogin ? 'Signed out' : 'Not connected';
 
   async function syncNow() {
     setBusy(true);
@@ -60,73 +174,57 @@ export default function DexcomSection() {
   }
 
   return (
-    <form onSubmit={connect} className={sectionCls} aria-labelledby="dexcom-title">
-      <div className="flex items-center gap-sm">
-        <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">sensors</span>
-        <h2 id="dexcom-title" className="font-body text-[16px] font-semibold text-text-primary">Live Dexcom</h2>
-        <span className="ml-auto rounded-full border border-border-default px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-text-secondary">Beta</span>
+    <section className="flex flex-col gap-sm rounded-lg border border-border-subtle bg-surface-raised p-md" aria-labelledby="dexcom-title">
+      <div className="flex items-center justify-between">
+        <h2 id="dexcom-title" className="font-body text-[16px] font-semibold text-text-primary">Dexcom</h2>
+        <span className={`inline-flex items-center gap-1.5 font-body text-[13px] ${live ? 'text-glucose-normal' : 'text-text-secondary'}`}>
+          <span className={`h-2 w-2 rounded-full ${live ? 'bg-glucose-normal' : needsLogin ? 'bg-glucose-high' : 'bg-text-muted'}`} aria-hidden="true" />
+          {status}
+        </span>
       </div>
 
+      {!conn && (
+        <p className="font-body text-body-base text-text-secondary">Bring in your CGM readings live, every 5 minutes.</p>
+      )}
+
       {conn && (
-        <div className="flex flex-col gap-1 rounded-lg border border-border-subtle bg-surface-overlay p-sm" aria-live="polite">
-          <span className="font-body text-body-base text-text-primary">
-            Connected as <b>{conn.accountName}</b>
-          </span>
-          <span className="font-mono text-[11px] text-text-secondary">
-            {latest ? `Latest ${mgdl ? Math.round(latest.value) + ' mg/dL' : (latest.value / 18.016).toFixed(1) + ' mmol/L'} ${latest.trend ?? ''} · ${minutesAgo(latest.recorded_at)}` : 'No readings yet'}
-            {conn.lastSyncAt ? ` · synced ${minutesAgo(conn.lastSyncAt)}` : ''}
+        <div className="flex flex-col gap-0.5" aria-live="polite">
+          {latest && (
+            <span className="font-body text-body-base text-text-primary tabular-nums">
+              {mgdl ? `${Math.round(latest.value)} mg/dL` : `${(latest.value / 18.016).toFixed(1)} mmol/L`} {latest.trend ?? ''}
+              <span className="text-text-secondary"> · {ago(latest.recorded_at)}</span>
+            </span>
+          )}
+          <span className="font-body text-[13px] text-text-secondary">
+            {conn.accountName}{conn.lastSyncAt ? ` · synced ${ago(conn.lastSyncAt)}` : ''}
           </span>
         </div>
       )}
 
-      {(error || conn?.lastError) && (
-        <p role="alert" className="rounded-lg border border-glucose-low/20 bg-glucose-low/10 px-md py-sm text-body-base text-glucose-low">
-          {error ?? explainDexcomError(conn.lastError)}
+      {conn?.lastError && (
+        <p role="alert" className="flex items-start gap-sm rounded-lg border border-glucose-high/30 bg-glucose-high/10 p-sm font-body text-body-base text-text-primary">
+          <span className="material-symbols-outlined text-[20px] text-glucose-high" aria-hidden="true">warning</span>
+          {explainDexcomError(conn.lastError)}
         </p>
       )}
 
-      {needsLogin && (
-        <>
-          {!conn && (
-            <p className="font-body text-body-base text-text-secondary">
-              Pull your CGM readings in every 5 minutes. Uses Dexcom Share (turn it on in the Dexcom app, with at least one follower).
-              Your login goes straight from this device to Dexcom; BetaTrace never sees it.
-            </p>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
-            {!conn && (
-              <Field label="Dexcom username or email">
-                <input className={inputCls} autoComplete="username" value={form.accountName} onChange={set('accountName')} required />
-              </Field>
-            )}
-            <Field label="Password">
-              <input className={inputCls} type="password" autoComplete="current-password" value={form.password} onChange={set('password')} required />
-            </Field>
-            {!conn && (
-              <Field label="Region">
-                <select className={inputCls} value={form.region} onChange={set('region')}>
-                  {Object.entries(DEXCOM_REGIONS).map(([key, r]) => <option key={key} value={key}>{r.label}</option>)}
-                </select>
-              </Field>
-            )}
-          </div>
-          <label className="flex items-start gap-sm font-body text-body-base text-text-secondary">
-            <input type="checkbox" className="mt-1 accent-primary" checked={form.remember} onChange={set('remember')} />
-            <span>Remember password on this device, so expired sessions renew on their own. Off: you re-enter it about once a day.</span>
-          </label>
-        </>
-      )}
-
-      <div className="flex flex-wrap gap-sm">
-        {needsLogin && <button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Connecting…' : conn ? 'Reconnect' : 'Connect Dexcom'}</button>}
-        {conn && !needsLogin && <button type="button" onClick={syncNow} disabled={busy} className={btnQuiet}>{busy ? 'Syncing…' : 'Sync now'}</button>}
+      <div className="flex flex-wrap gap-sm pt-xs">
+        {(!conn || needsLogin) && (
+          <button type="button" onClick={openSheet} className={btnPrimary}>
+            {conn ? 'Sign in again' : 'Connect Dexcom'}
+          </button>
+        )}
+        {live && <button type="button" onClick={syncNow} disabled={busy} className={btnQuiet}>{busy ? 'Syncing…' : 'Sync now'}</button>}
         {conn && <button type="button" onClick={disconnectDexcom} disabled={busy} className={btnQuiet}>Disconnect</button>}
       </div>
 
-      <p className="font-mono text-[11px] text-text-muted">
-        Unofficial connection, for personal use. Readings can lag the Dexcom app by a few minutes. Not for treatment decisions:
-        use your Dexcom alerts and confirm with a meter.
-      </p>
-    </form>
+      <ConnectSheet
+        key={sheet.opens}
+        open={sheet.open}
+        onOpenChange={(open) => setSheet((s) => ({ ...s, open }))}
+        conn={conn}
+        reconnect={sheet.reconnect}
+      />
+    </section>
   );
 }

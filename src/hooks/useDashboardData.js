@@ -27,11 +27,15 @@ function buildRecentActivity(meals, insulin, glucose, settings) {
     source: dose.source,
   }));
 
-  const glucoseItems = (glucose ?? []).slice(-4).map((reading) => ({
+  // A CGM writes every 5 min: show only its latest reading, so it can't push meals and doses out of the feed.
+  const all = glucose ?? []; // oldest first
+  const cgm = all.filter((r) => r.source === 'dexcom');
+  const manual = all.filter((r) => r.source !== 'dexcom');
+  const glucoseItems = [...cgm.slice(-1), ...manual.slice(-4)].map((reading) => ({
     key: `glucose-${reading.id ?? reading.recorded_at}`,
     type: 'glucose',
     title: 'Glucose',
-    subtitle: 'Manual reading',
+    subtitle: reading.source === 'dexcom' ? 'Dexcom' : 'Manual reading',
     value: toDisplayGlucose(reading.value ?? 0, settings.glucoseUnit),
     unit: ` ${settings.glucoseUnit}`,
     occurredAt: reading.recorded_at,

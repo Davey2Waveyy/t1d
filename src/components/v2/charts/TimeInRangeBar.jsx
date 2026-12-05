@@ -67,7 +67,7 @@ export default function TimeInRangeBar({ readings, thresholds = { low: 70, high:
 
           return (
             <div key={row.key} className="flex items-center gap-md">
-              <span className={`w-12 text-label-caps ${row.textClass} uppercase tracking-widest`}>
+              <span className={`w-12 text-label-caps ${row.textClass}`}>
                 {row.label}
               </span>
               <div className="flex-1 h-2 bg-surface-input rounded-full overflow-hidden">

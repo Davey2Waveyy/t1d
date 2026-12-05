@@ -71,6 +71,23 @@ describe('connect + sync', () => {
     expect(dex.calls).toEqual(['Publisher/ReadPublisherLatestGlucoseValues', 'General/AuthenticatePublisherAccount', 'General/LoginPublisherAccountById', 'Publisher/ReadPublisherLatestGlucoseValues']);
   });
 
+  it('stores a remembered password only encrypted', async () => {
+    await connectDexcom({ accountName: 'me', password: 'hunter2-secret', remember: true }, { fetchImpl: fakeDexcom({ password: 'hunter2-secret' }).fetchImpl, now: NOW });
+    expect(JSON.stringify(localStorage)).not.toContain('hunter2');
+    expect(getDexcomConnection()).toMatchObject({ hasPassword: true });
+    expect(JSON.stringify(getDexcomConnection())).not.toContain('sealed');
+  });
+
+  it('encrypts a plain-text password left by an older version, then still renews with it', async () => {
+    const dex = fakeDexcom();
+    await connectDexcom({ accountName: 'me', password: 'right' }, { fetchImpl: dex.fetchImpl, now: NOW });
+    const legacy = JSON.parse(localStorage.getItem('betatrace_dexcom_connection'));
+    localStorage.setItem('betatrace_dexcom_connection', JSON.stringify({ ...legacy, password: 'right' }));
+    dex.state.sessionValid = false;
+    expect(await syncDexcom({ fetchImpl: dex.fetchImpl, now: NOW })).toMatchObject({ status: 'ok' });
+    expect(localStorage.getItem('betatrace_dexcom_connection')).not.toContain('right');
+  });
+
   it('asks for the password again when the session expires and none is remembered', async () => {
     const dex = fakeDexcom();
     await connectDexcom({ accountName: 'me', password: 'right' }, { fetchImpl: dex.fetchImpl, now: NOW });
@@ -88,6 +105,23 @@ describe('connect + sync', () => {
     changed.calls.length = 0;
     expect(await syncDexcom({ fetchImpl: changed.fetchImpl })).toMatchObject({ status: 'needs-login' });
     expect(changed.calls).toEqual([]);
+  });
+
+  it('does not bring the connection back when disconnected during a sync', async () => {
+    const dex = fakeDexcom();
+    await connectDexcom({ accountName: 'me', password: 'right' }, { fetchImpl: dex.fetchImpl, now: NOW });
+    const slow = async (...args) => { disconnectDexcom(); return dex.fetchImpl(...args); };
+    expect(await syncDexcom({ fetchImpl: slow, now: NOW })).toMatchObject({ status: 'disconnected' });
+    expect(getDexcomConnection()).toBeNull();
+    expect(getDexcomGlucose()).toEqual([]);
+  });
+
+  it('drops an old plain-text password even while sign-in is blocked', async () => {
+    await connectDexcom({ accountName: 'me', password: 'right' }, { fetchImpl: fakeDexcom().fetchImpl, now: NOW });
+    const c = JSON.parse(localStorage.getItem('betatrace_dexcom_connection'));
+    localStorage.setItem('betatrace_dexcom_connection', JSON.stringify({ ...c, password: 'right', lastError: 'AccountPasswordInvalid' }));
+    expect(await syncDexcom({ fetchImpl: fakeDexcom().fetchImpl })).toMatchObject({ status: 'needs-login' });
+    expect(localStorage.getItem('betatrace_dexcom_connection')).not.toContain('right');
   });
 
   it('notifies listeners and clears everything on disconnect', async () => {

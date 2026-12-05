@@ -5,6 +5,8 @@
 // so nothing passes through a BetaTrace server: the login and readings stay on this device.
 // Unofficial and personal-use: Dexcom can change or block it at any time.
 
+import { canSeal, forgetKey, seal, unseal } from './secretVault'
+
 const APP_ID = 'd89443d2-327c-4a6f-89e5-496bbb0317db' // public Share application id used by all Share clients
 export const DEXCOM_REGIONS = {
   ous: { label: 'Outside the US (incl. Canada)', base: 'https://shareous1.dexcom.com' },
@@ -61,11 +63,14 @@ function emit(detail) {
 export function getDexcomConnection() {
   const c = readJson(CONNECTION_KEY, null)
   if (!c) return null
-  const { password, ...safe } = c
-  return { ...safe, hasPassword: Boolean(password) }
+  const { password, sealedPassword, ...safe } = c
+  return { ...safe, hasPassword: Boolean(password || sealedPassword) }
 }
 
 export const isDexcomConnected = () => Boolean(readJson(CONNECTION_KEY, null))
+
+/** True when syncing has stopped until the user signs in again. */
+export const needsDexcomLogin = (code) => Boolean(code && (AUTH_ERRORS.test(code) || /SessionExpired/i.test(code)))
 
 /** Stored readings as BetaTrace glucose records (mg/dL), newest first. */
 export function getDexcomGlucose() {
@@ -140,15 +145,22 @@ function store(raw, now) {
   return merged
 }
 
-/** Sign in, save the connection, and pull the last 24 h. `remember` keeps the password so expired sessions renew silently. */
+export const canRememberPassword = canSeal
+
+/**
+ * Sign in, save the connection, and pull the last 24 h. `remember` keeps the password, encrypted
+ * (see secretVault), so expired sessions renew silently. The plain password is never written anywhere.
+ */
 export async function connectDexcom({ accountName, password, region = 'ous', remember = false }, { fetchImpl = fetch, now = Date.now() } = {}) {
   const name = String(accountName ?? '').trim()
   if (!name || !password) throw new DexcomError('InvalidArgument', 'Enter your Dexcom username and password.')
   const base = (DEXCOM_REGIONS[region] ?? DEXCOM_REGIONS.ous).base
   const sessionId = await login(fetchImpl, base, name, password)
   const raw = await fetchLatest(fetchImpl, base, sessionId)
+  // If the vault can't be used here (storage blocked), connect anyway without remembering.
+  const sealedPassword = remember && canSeal() ? await seal(password).catch(() => null) : null
   writeJson(CONNECTION_KEY, {
-    accountName: name, region, sessionId, ...(remember ? { password } : {}),
+    accountName: name, region, sessionId, ...(sealedPassword ? { sealedPassword } : {}),
     connectedAt: new Date(now).toISOString(), lastSyncAt: new Date(now).toISOString(), lastError: null,
   })
   const readings = store(raw, now)
@@ -163,23 +175,35 @@ export async function connectDexcom({ accountName, password, region = 'ous', rem
 export async function syncDexcom({ fetchImpl = fetch, now = Date.now() } = {}) {
   const c = readJson(CONNECTION_KEY, null)
   if (!c) return { status: 'disconnected' }
+  // Only write back if this connection is still the stored one: the user may have disconnected
+  // (or reconnected) while a request was in flight.
+  const stillCurrent = () => readJson(CONNECTION_KEY, null)?.connectedAt === c.connectedAt
+  const save = (patch) => stillCurrent() && writeJson(CONNECTION_KEY, { ...c, ...patch })
+  // Older versions stored the password in plain text: encrypt it (or drop it if we can't) before anything else.
+  if (c.password) {
+    const sealed = canSeal() ? await seal(c.password).catch(() => null) : null
+    delete c.password
+    if (sealed) c.sealedPassword = sealed
+    save({})
+  }
   if (c.lastError && AUTH_ERRORS.test(c.lastError)) return { status: 'needs-login', error: c.lastError }
   const base = (DEXCOM_REGIONS[c.region] ?? DEXCOM_REGIONS.ous).base
-  const save = (patch) => writeJson(CONNECTION_KEY, { ...c, ...patch })
   try {
     let raw
     try {
       raw = await fetchLatest(fetchImpl, base, c.sessionId)
     } catch (err) {
       if (!(err instanceof DexcomError && err.isSession)) throw err
-      if (!c.password) {
-        save({ sessionId: null, lastError: 'SessionExpired' })
+      const password = c.sealedPassword ? await unseal(c.sealedPassword) : null
+      if (!password) {
+        save({ sessionId: null, sealedPassword: undefined, lastError: 'SessionExpired' })
         emit({ type: 'error', error: 'SessionExpired' })
         return { status: 'needs-login', error: 'SessionExpired' }
       }
-      c.sessionId = await login(fetchImpl, base, c.accountName, c.password)
+      c.sessionId = await login(fetchImpl, base, c.accountName, password)
       raw = await fetchLatest(fetchImpl, base, c.sessionId)
     }
+    if (!stillCurrent()) return { status: 'disconnected' }
     const readings = store(raw, now)
     save({ sessionId: c.sessionId, lastSyncAt: new Date(now).toISOString(), lastError: null })
     emit({ type: 'sync', count: readings.length })
@@ -196,6 +220,7 @@ export async function syncDexcom({ fetchImpl = fetch, now = Date.now() } = {}) {
 export function disconnectDexcom() {
   storage().removeItem(CONNECTION_KEY)
   storage().removeItem(READINGS_KEY)
+  forgetKey()
   emit({ type: 'disconnect' })
 }
 

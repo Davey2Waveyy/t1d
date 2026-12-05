@@ -69,7 +69,7 @@ export default function Meals() {
 
       {groups.map(([day, items]) => (
         <section key={day} className="flex flex-col gap-sm">
-          <h2 className="text-label-caps text-text-secondary uppercase tracking-widest">{formatDay(day)}</h2>
+          <h2 className="text-label-caps text-text-secondary">{formatDay(day)}</h2>
           <div className="flex flex-col gap-2">
             {items.map((meal) => (
               <ActivityRow

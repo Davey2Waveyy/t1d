@@ -125,7 +125,6 @@ export default function MoreSettings() {
 
   return (
     <div className="flex flex-col gap-md">
-    <form onSubmit={save} className="flex flex-col gap-md">
       <div className="flex flex-col gap-xs">
         <BackLink to="/dashboard/more" label="More" />
         <h1 className="font-body text-title-lg text-text-primary">Settings</h1>
@@ -134,6 +133,8 @@ export default function MoreSettings() {
         </p>
       </div>
 
+    <DexcomSection />
+    <form onSubmit={save} className="flex flex-col gap-md">
       {status && (
         <p className={`rounded-lg border px-md py-sm text-body-base ${status === 'Saved.' ? 'border-primary/20 bg-primary/10 text-primary' : 'border-glucose-low/20 bg-glucose-low/10 text-glucose-low'}`}>{status}</p>
       )}
@@ -210,13 +211,11 @@ export default function MoreSettings() {
       <button
         type="submit"
         disabled={saving}
-        className="bg-primary text-on-primary py-sm rounded-full font-body text-body-base font-semibold shadow-lg shadow-black/20 disabled:opacity-50 active:scale-[0.98] transition-transform"
+        className="bg-primary text-on-primary py-sm rounded-lg font-body text-body-base font-semibold shadow-lg shadow-black/20 disabled:opacity-50 active:scale-[0.98] transition-transform"
       >
         {saving ? 'Saving...' : 'Save changes'}
       </button>
     </form>
-    {/* its own form: it has its own submit, and forms can't nest */}
-    <DexcomSection />
     </div>
   );
 }

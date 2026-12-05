@@ -79,11 +79,7 @@ export default function Dashboard() {
           }
         }}
       />
-      {isGuest && (
-        <div className="px-md pt-sm flex-shrink-0">
-          <WebMcpStatusPill status={webMcpStatus} />
-        </div>
-      )}
+      {isGuest && <WebMcpStatusPill status={webMcpStatus} />}
       <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div

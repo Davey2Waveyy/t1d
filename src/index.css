@@ -12,7 +12,7 @@
 :root {
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Spline Sans Mono', 'Fira Code', monospace;
+  --font-mono: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Editorial paper palette — landing, marketing, desktop chrome */
   --paper: #f6f3ea;
@@ -363,3 +363,6 @@ input[type='number']::-webkit-inner-spin-button {
     box-shadow: none;
   }
 }
+
+/* Numbers line up without a monospace font */
+.font-mono, .tabular-nums { font-variant-numeric: tabular-nums; }

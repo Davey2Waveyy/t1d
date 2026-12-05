@@ -1,32 +1,35 @@
 :root {
-  /* Surfaces — deep green-tinted charcoal, never pure black */
-  --surface-base: #081210;
-  --surface-raised: #0e1e19;
-  --surface-overlay: #143028;
-  --surface-input: #060d0b;
+  /* Surfaces — neutral graphite, never pure black */
+  --surface-base: #0F1011;
+  --surface-raised: #17181A;
+  --surface-overlay: #1F2023;
+  --surface-input: #0B0B0C;
 
   /* Single product accent (semantic glucose tones live separately) */
-  --primary: #4be0b4;
-  --primary-soft: rgba(75, 224, 180, 0.14);
+  /* Accent is ink: light on dark, dark on light. Colour is kept for glucose meaning only. */
+  --primary-rgb: 237 237 239;
+  --on-primary-rgb: 17 18 20;
+  --primary: rgb(var(--primary-rgb));
+  --primary-soft: rgb(var(--primary-rgb) / 0.10);
 
-  --glucose-normal: #2DD4A8;
-  --glucose-high: #F2B33D;
-  --glucose-low: #F2708A;
+  --glucose-normal: #3DBE8B;
+  --glucose-high: #E5A93B;
+  --glucose-low: #EC6B85;
   --chart-carbs: #4FB8E8;
   --chart-insulin: #A78BFA;
 
-  --text-primary: #EDF7F2;
-  --text-secondary: #9CB8AD;
-  --text-muted: #648577;
+  --text-primary: #EDEDEF;
+  --text-secondary: #A0A3A8;
+  --text-muted: #6E7177;
 
-  --border-subtle: rgba(45, 212, 168, 0.09);
-  --border-default: rgba(45, 212, 168, 0.16);
-  --border-strong: rgba(45, 212, 168, 0.32);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
 
   /* Shadows tinted to the surface hue, one light source (top) */
-  --shadow-raise: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 30px -12px rgba(2, 8, 6, 0.8);
-  --shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -20px rgba(2, 8, 6, 0.9);
-  --shadow-glow: 0 0 32px rgba(75, 224, 180, 0.14);
+  --shadow-raise: none;
+  --shadow-pop: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+  --shadow-glow: none;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -35,26 +38,26 @@
 }
 
 :root.light-theme {
-  --surface-base: #f6faf7;
+  --surface-base: #F7F7F5;
   --surface-raised: #ffffff;
-  --surface-overlay: #eaf3ec;
-  --surface-input: #f0f6f1;
-  --primary: #14b98d;
-  --primary-soft: rgba(20, 185, 141, 0.12);
+  --surface-overlay: #F0F0EE;
+  --surface-input: #F3F3F1;
+  --primary-rgb: 22 23 26;
+  --on-primary-rgb: 250 250 250;
   --glucose-normal: #17967a;
   --glucose-high: #a86e10;
   --glucose-low: #bb4a63;
   --chart-carbs: #1f93c0;
   --chart-insulin: #7a5fd0;
-  --text-primary: #0f231c;
-  --text-secondary: #52705f;
-  --text-muted: #85998d;
-  --border-subtle: rgba(24, 60, 45, 0.10);
-  --border-default: rgba(24, 60, 45, 0.18);
-  --border-strong: rgba(24, 60, 45, 0.30);
-  --shadow-raise: 0 1px 2px rgba(15, 35, 28, 0.06), 0 10px 30px -18px rgba(15, 35, 28, 0.25);
-  --shadow-pop: 0 24px 60px -24px rgba(15, 35, 28, 0.3);
-  --shadow-glow: 0 0 32px rgba(20, 185, 141, 0.12);
+  --text-primary: #16171A;
+  --text-secondary: #5F6268;
+  --text-muted: #8C8F94;
+  --border-subtle: rgba(0, 0, 0, 0.07);
+  --border-default: rgba(0, 0, 0, 0.12);
+  --border-strong: rgba(0, 0, 0, 0.22);
+  --shadow-raise: none;
+  --shadow-pop: 0 24px 60px -24px rgba(0, 0, 0, 0.25);
+  --shadow-glow: none;
 }
 
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }

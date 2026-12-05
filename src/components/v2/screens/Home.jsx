@@ -76,7 +76,7 @@ export default function Home() {
             <StatCard label="Today's Carbs" value={stats?.carbsToday} unit="g" unitTone="chart-carbs" />
             <StatCard label="Last Insulin" value={insulin[0]?.units} unit="u" unitTone="chart-insulin" />
             <StatCard label="Time in Range" value={stats?.timeInRange} unit="%" />
-            <StatCard label="A1C Est." value={stats?.estimatedA1C} unit="%" />
+            <StatCard label="A1C Est." value={stats?.estimatedA1C} unit="%" decimals={1} />
           </div>
 
           <div className="flex flex-col gap-sm">

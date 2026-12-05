@@ -21,7 +21,7 @@ export default function ActivityRow({ type, title, subtitle, value, unit, time, 
         <span className="font-body text-body-base text-text-primary font-medium truncate flex items-center gap-1.5">
           <span className="truncate">{title}</span>
           {isAgentLogged && (
-            <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-primary">
+            <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] text-primary">
               Agent logged
             </span>
           )}

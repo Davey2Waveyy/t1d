@@ -70,7 +70,7 @@ export default function GlucoseChart({ readings, meals = [], height = 180, unit 
             tickFormatter={formatTick}
             stroke="var(--text-muted)"
             tick={{ fontSize: 10, fontFamily: 'Spline Sans Mono' }}
-            axisLine={{ stroke: 'rgba(45,212,168,0.1)' }}
+            axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
             tickLine={false}
             minTickGap={42}
           />

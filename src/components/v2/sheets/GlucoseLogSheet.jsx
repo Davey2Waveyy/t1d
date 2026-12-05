@@ -84,7 +84,7 @@ export default function GlucoseLogSheet() {
         <button
           type="submit"
           disabled={!online || !value || saving}
-          className="mt-sm bg-primary text-on-primary py-md rounded-full font-medium disabled:opacity-50 active:scale-[0.98] transition-transform"
+          className="mt-sm bg-primary text-on-primary py-md rounded-lg font-medium disabled:opacity-50 active:scale-[0.98] transition-transform"
         >
           {!online ? 'Offline - try later' : (saving ? 'Saving...' : 'Save reading')}
         </button>

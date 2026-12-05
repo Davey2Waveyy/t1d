@@ -72,4 +72,20 @@ describe('useDashboardData', () => {
     expect(result.current.glucose[0]?.id).toBe('webmcp-glucose');
     expect(dataService.getGlucoseReadings).toHaveBeenLastCalledWith(24 * 7);
   });
+
+  it('shows only the latest Dexcom reading in recent activity', async () => {
+    const at = (min) => new Date(Date.now() - min * 60000).toISOString();
+    dataService.getGlucoseReadings.mockResolvedValue({
+      data: [
+        { id: 'm1', value: 140, recorded_at: at(60) },
+        ...[30, 25, 20, 15, 10, 5].map((m) => ({ id: `d${m}`, value: 120, source: 'dexcom', recorded_at: at(m) })),
+      ],
+      error: null,
+    });
+    const { result } = renderHook(() => useDashboardData());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const rows = result.current.recentActivity.filter((r) => r.type === 'glucose');
+    expect(rows.map((r) => r.key)).toEqual(['glucose-d5', 'glucose-m1']);
+    expect(rows[0].subtitle).toBe('Dexcom');
+  });
 });

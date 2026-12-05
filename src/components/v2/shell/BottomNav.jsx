@@ -20,10 +20,10 @@ export default function BottomNav({ onPressLog }) {
         aria-label="Open log menu"
         className="group flex flex-col items-center justify-center text-text-secondary w-16 h-full -mt-7"
       >
-        <div className="w-[52px] h-[52px] bg-primary text-on-primary rounded-full flex items-center justify-center shadow-[0_1px_0_rgba(255,255,255,0.3)_inset,0_10px_26px_-8px_rgba(75,224,180,0.6)] transition-transform duration-200 ease-out-strong group-hover:scale-105 group-active:scale-90">
+        <div className="w-[52px] h-[52px] bg-primary text-on-primary rounded-full flex items-center justify-center shadow-pop transition-transform duration-200 ease-out-strong group-hover:scale-105 group-active:scale-90">
           <span className="material-symbols-outlined text-[26px]">add</span>
         </div>
-        <span className="mt-1.5 uppercase tracking-wider">Log</span>
+        <span className="mt-1.5">Log</span>
       </button>
       {items.slice(2).map((item) => (
         <NavItem key={item.to} {...item} />
@@ -41,7 +41,7 @@ function NavItem({ to, icon, label, end }) {
     <NavLink
       to={to}
       end={end}
-      className={`relative flex flex-col items-center justify-center w-16 h-full gap-1 uppercase tracking-wider active:scale-90 transition-all duration-200 ${
+      className={`relative flex flex-col items-center justify-center w-16 h-full gap-1 active:scale-90 transition-all duration-200 ${
         active ? 'text-primary' : 'text-text-muted hover:text-text-secondary'
       }`}
     >
