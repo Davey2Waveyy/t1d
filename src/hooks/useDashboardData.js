@@ -4,6 +4,13 @@ import { useSettings } from '../contexts/SettingsContext';
 import { getThresholds, toDisplayGlucose } from '../lib/glucoseUnits';
 import { DEFAULT_SETTINGS } from '../lib/publishConfig';
 
+/** mg/dL in, display string out: mmol/L always one decimal (11.0), mg/dL whole numbers. */
+export function formatGlucose(mgdl, unit = 'mg/dL') {
+  const value = toDisplayGlucose(mgdl, unit);
+  if (typeof value !== 'number') return '-';
+  return unit === 'mmol/L' ? value.toFixed(1) : String(value);
+}
+
 const mealTypeLabel = (t) => (t ? t[0].toUpperCase() + t.slice(1) : 'Meal');
 
 function buildRecentActivity(meals, insulin, glucose, settings) {
@@ -18,6 +25,8 @@ function buildRecentActivity(meals, insulin, glucose, settings) {
     occurredAt: meal.logged_at,
     source: meal.source,
     photoId: meal.photo_id ?? null,
+    photoPath: meal.photo_path ?? null,
+    entry: { ...meal, kind: 'meal' },
   }));
 
   const insulinItems = (insulin ?? []).slice(0, 4).map((dose) => ({
@@ -29,6 +38,7 @@ function buildRecentActivity(meals, insulin, glucose, settings) {
     unit: 'u',
     occurredAt: dose.logged_at,
     source: dose.source,
+    entry: { ...dose, kind: 'insulin' },
   }));
 
   // A CGM writes every 5 min: show only its latest reading, so it can't push meals and doses out of the feed.
@@ -40,10 +50,11 @@ function buildRecentActivity(meals, insulin, glucose, settings) {
     type: 'glucose',
     title: 'Glucose',
     subtitle: reading.source === 'dexcom' ? 'Dexcom' : 'Manual reading',
-    value: toDisplayGlucose(reading.value ?? 0, settings.glucoseUnit),
+    value: formatGlucose(reading.value, settings.glucoseUnit),
     unit: ` ${settings.glucoseUnit}`,
     occurredAt: reading.recorded_at,
     source: reading.source,
+    entry: { ...reading, kind: 'glucose' },
   }));
 
   return [...mealItems, ...insulinItems, ...glucoseItems]

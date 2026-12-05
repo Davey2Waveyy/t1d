@@ -1,8 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import GlucoseHero from '../cards/GlucoseHero';
 import QuickLog from '../cards/QuickLog';
 import ActivityRow from '../cards/ActivityRow';
 import EmptyState from '../ui/EmptyState';
+import EntrySheet from '../sheets/EntrySheet';
+import { getDexcomConnection, subscribeToDexcomChanges, explainDexcomError } from '../../../lib/dexcomShare';
 import { useDashboardData } from '../../../hooks/useDashboardData';
 import { useSettings } from '../../../contexts/SettingsContext';
 import { getThresholds, toDisplayGlucose } from '../../../lib/glucoseUnits';
@@ -52,10 +55,31 @@ function TodayFigure({ label, value, unit }) {
   );
 }
 
+// One compact line when a connected Dexcom's last sync failed; nothing when it's fine.
+function DexcomProblem() {
+  const [conn, setConn] = useState(getDexcomConnection);
+  useEffect(() => subscribeToDexcomChanges(() => setConn(getDexcomConnection())), []);
+  const message = explainDexcomError(conn?.lastError);
+  if (!message) return null;
+  return (
+    <p role="status" className="-mt-sm flex items-start gap-2 font-body text-body-base text-text-secondary">
+      <span className="material-symbols-outlined text-[18px] text-glucose-high" aria-hidden="true">sync_problem</span>
+      <span className="min-w-0 flex-1">{message}</span>
+      <Link
+        to="/dashboard/more/settings"
+        className="shrink-0 font-medium text-text-primary underline underline-offset-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      >
+        Fix
+      </Link>
+    </p>
+  );
+}
+
 export default function Home() {
   const { settings } = useSettings();
   const navigate = useNavigate();
   const { loading, error, stats, glucose, meals, insulin, recentActivity } = useDashboardData();
+  const [selected, setSelected] = useState(null);
 
   if (loading) return <HomeSkeleton />;
 
@@ -92,6 +116,7 @@ export default function Home() {
             meals={meals}
             chartThresholds={thresholds}
           />
+          <DexcomProblem />
 
           <QuickLog meals={meals} />
 
@@ -110,6 +135,7 @@ export default function Home() {
                     {...activity}
                     key={activity.key}
                     time={formatClock(activity.occurredAt)}
+                    onClick={() => setSelected(activity.entry)}
                   />
                 ))}
               </div>
@@ -117,6 +143,7 @@ export default function Home() {
           </section>
         </>
       )}
+      <EntrySheet entry={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }

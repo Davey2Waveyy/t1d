@@ -2,14 +2,15 @@ import { supabase } from './supabase'
 import { mockGlucoseReadings, mockMeals, mockDoses, mockSettings } from './mockData'
 import { sanitizeStoredSettings } from './publishConfig'
 import { getDexcomGlucose, isDexcomConnected, subscribeToDexcomChanges } from './dexcomShare'
-import { deletePhoto } from './mealPhotos'
+import { deletePhoto, uploadPhoto, deleteRemotePhoto, isRemotePhotoPath } from './mealPhotos'
 import { getSavedMeals } from './mealLibrary'
 
 const DEMO_MEALS_KEY = 'betatrace_demo_meals'
 const DEMO_DOSES_KEY = 'betatrace_demo_insulin_doses'
 const DEMO_GLUCOSE_KEY = 'betatrace_demo_glucose_readings'
 const DEMO_SETTINGS_KEY = 'betatrace_settings'
-// Supabase meals have no photo column: photos stay on-device, keyed by meal id.
+// Signed-in meals: meal id -> on-device photo id. The account copy lives in meals.photo_path
+// (migration 20261205000000); this map stays as the fast local path and as the fallback until it's applied.
 const MEAL_PHOTOS_KEY = 'betatrace_meal_photos'
 export const DEMO_SEVEN_DAY_HOURS = 24 * 7
 export const DEMO_MAX_CHART_POINTS = 336
@@ -458,8 +459,23 @@ export async function getMeals(limit = 50) {
     .order('logged_at', { ascending: false })
     .limit(limit)
   const photos = readMealPhotoMap()
-  return { data: (data || []).map((m) => (photos[m.id] ? { ...m, photo_id: photos[m.id] } : m)), error }
+  // On-device copy first; another device only has the account path (MealPhoto signs it).
+  return {
+    data: (data || []).map((m) => {
+      const photoId = photos[m.id] ?? m.photo_path ?? null
+      return photoId ? { ...m, photo_id: photoId } : m
+    }),
+    error,
+  }
 }
+
+// Until the photo_path migration is applied, PostgREST rejects the column (42703 / PGRST204).
+export function isMissingColumnError(error) {
+  if (!error) return false
+  return error.code === '42703' || error.code === 'PGRST204' || /column .*photo_path|photo_path.* column/i.test(error.message ?? '')
+}
+
+const insertMealRow = (row) => supabase.from('meals').insert(row).select().single()
 
 function readMealPhotoMap() {
   try {
@@ -495,15 +511,26 @@ export async function addMeal(meal) {
     }
   }
 
-  const { photo_id: photoId, ...row } = meal
-  const { data, error } = await supabase
-    .from('meals')
-    .insert({ ...row, user_id: user.id })
-    .select()
-    .single()
+  const { photo_id: photoId, ...rest } = meal
+  // meals.carbs is an INTEGER column.
+  const row = { ...rest, carbs: Math.round(Number(rest.carbs)), user_id: user.id }
+  // The photo never costs the meal: a failed upload or a missing column just keeps it on-device only.
+  let photoPath = photoId ? await uploadPhoto(user.id, photoId) : null
+  const uploadedNow = photoPath && photoPath !== photoId
+  let { data, error } = await insertMealRow(photoPath ? { ...row, photo_path: photoPath } : row)
+  if (error && photoPath && isMissingColumnError(error)) {
+    const retry = await insertMealRow(row)
+    data = retry.data
+    error = retry.error
+    // No photo_path column means no row can reference the object; only favourites might.
+    if (uploadedNow && !getSavedMeals().some((m) => m.photo_id === photoPath)) await deleteRemotePhoto(photoPath)
+    photoPath = null
+  } else if (error && uploadedNow && !(await remotePhotoStillUsed(photoPath))) {
+    await deleteRemotePhoto(photoPath)
+  }
   if (data?.id && photoId) {
-    writeMealPhotoMap({ ...readMealPhotoMap(), [data.id]: photoId })
-    return { data: { ...data, photo_id: photoId }, error }
+    if (!isRemotePhotoPath(photoId)) writeMealPhotoMap({ ...readMealPhotoMap(), [data.id]: photoId })
+    return { data: { ...data, photo_id: photoId, photo_path: photoPath ?? data.photo_path ?? null }, error }
   }
   return { data, error }
 }
@@ -517,11 +544,19 @@ function photoStillUsed(photoId) {
   )
 }
 
+// A repeated meal reuses the account photo path; only remove the object once no row or favourite uses it.
+async function remotePhotoStillUsed(path) {
+  if (getSavedMeals().some((m) => m.photo_id === path)) return true
+  const { data, error } = await supabase.from('meals').select('id').eq('photo_path', path).limit(1)
+  return Boolean(error || data?.length)
+}
+
 export async function deleteMeal(id) {
   const user = await getCurrentUser()
   const photos = readMealPhotoMap()
   let photoId = photos[id]
   let error = null
+  let remotePath = null
 
   if (!user) {
     const meals = readDemoList(DEMO_MEALS_KEY)
@@ -530,9 +565,12 @@ export async function deleteMeal(id) {
     notifyDemoDataChange({ type: 'delete', source: 'manual' })
   } else {
     // RLS or a wrong id deletes 0 rows without an error: only drop the photo if a row really went.
-    const res = await supabase.from('meals').delete().eq('id', id).select('id')
+    let res = await supabase.from('meals').delete().eq('id', id).select('id, photo_path')
+    if (isMissingColumnError(res.error)) res = await supabase.from('meals').delete().eq('id', id).select('id')
     error = res.error
     if (!error && !res.data?.length) return { error: { message: 'Meal not found.' } }
+    remotePath = res.data?.[0]?.photo_path ?? null
+    notifyDemoDataChange({ type: 'delete', source: 'manual' })
   }
   if (error) return { error }
 
@@ -541,6 +579,7 @@ export async function deleteMeal(id) {
     writeMealPhotoMap(photos)
   }
   if (photoId && !photoStillUsed(photoId)) await deletePhoto(photoId)
+  if (remotePath && !(await remotePhotoStillUsed(remotePath))) await deleteRemotePhoto(remotePath)
   return { error: null }
 }
 
@@ -591,13 +630,20 @@ export async function addInsulinDose(dose) {
 }
 
 export async function deleteInsulinDose(id) {
-  if (!supabase) return { error: null }
-
-  const { error } = await supabase
-    .from('insulin_doses')
-    .delete()
-    .eq('id', id)
-  return { error }
+  const user = await getCurrentUser()
+  if (!user) {
+    const doses = readDemoList(DEMO_DOSES_KEY)
+    const next = doses.filter((d) => d.id !== id)
+    if (next.length === doses.length) return { error: new Error('not found') }
+    writeDemoList(DEMO_DOSES_KEY, next)
+    notifyDemoDataChange({ type: 'delete', source: 'manual' })
+    return { error: null }
+  }
+  const { data, error } = await supabase.from('insulin_doses').delete().eq('id', id).select('id')
+  if (error) return { error }
+  if (!data?.length) return { error: new Error('not found') }
+  notifyDemoDataChange({ type: 'delete', source: 'manual' })
+  return { error: null }
 }
 
 // ============================================
@@ -617,7 +663,23 @@ export async function getGlucoseReadings(hours = 24) {
     .select('*')
     .gte('recorded_at', cutoff)
     .order('recorded_at', { ascending: true })
-  return { data: data || [], error }
+  return { data: withDexcomReadings(data || [], Date.parse(cutoff), 'asc'), error }
+}
+
+/**
+ * Signed-in reads add the on-device Dexcom readings (never uploaded) to the account rows.
+ * Account rows win when both have a reading at the same instant.
+ */
+export function withDexcomReadings(rows, cutoffMs, direction) {
+  if (!isDexcomConnected()) return rows
+  const seen = new Set(rows.map((r) => timestampFor(r, 'recorded_at')))
+  const extra = getDexcomGlucose().filter((r) => {
+    const t = timestampFor(r, 'recorded_at')
+    if (t < cutoffMs || seen.has(t)) return false
+    seen.add(t)
+    return true
+  })
+  return extra.length ? sortByTimestamp([...rows, ...extra], 'recorded_at', direction) : rows
 }
 
 export async function getAllGlucoseReadings(limit = 500) {
@@ -631,7 +693,27 @@ export async function getAllGlucoseReadings(limit = 500) {
     .select('*')
     .order('recorded_at', { ascending: false })
     .limit(limit)
-  return { data: data || [], error }
+  return { data: withDexcomReadings(data || [], -Infinity, 'desc').slice(0, limit), error }
+}
+
+export async function deleteGlucoseReading(id) {
+  // Dexcom readings mirror the sensor; they leave only when Dexcom is disconnected.
+  if (typeof id !== 'string' && typeof id !== 'number') return { error: { message: 'Reading not found.' } }
+  if (String(id).startsWith('dexcom-')) return { error: { message: 'Dexcom readings can’t be deleted here.' } }
+  const user = await getCurrentUser()
+  if (!user) {
+    const readings = readDemoList(DEMO_GLUCOSE_KEY)
+    const next = readings.filter((r) => r.id !== id)
+    if (next.length === readings.length) return { error: { message: 'Reading not found.' } }
+    writeDemoList(DEMO_GLUCOSE_KEY, next)
+    notifyDemoDataChange({ type: 'delete', source: 'manual' })
+    return { error: null }
+  }
+  const { data, error } = await supabase.from('glucose_readings').delete().eq('id', id).select('id')
+  if (error) return { error }
+  if (!data?.length) return { error: { message: 'Reading not found.' } }
+  notifyDemoDataChange({ type: 'delete', source: 'manual' })
+  return { error: null }
 }
 
 export async function addGlucoseReading(reading) {

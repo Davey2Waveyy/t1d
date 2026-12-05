@@ -67,6 +67,17 @@
       ]
     },
     {
+      "name": "Meal photo",
+      "short_name": "Meal photo",
+      "url": "/dashboard/meals/log?photo=1",
+      "icons": [
+        {
+          "src": "/icons/shortcut-meal.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
       "name": "Log Insulin",
       "url": "/dashboard/insulin/log",
       "icons": [

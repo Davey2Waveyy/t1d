@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import Sheet from '../ui/Sheet';
 import Field, { inputCls } from '../ui/Field';
 import WhenField, { resolveWhen } from '../ui/WhenField';
@@ -22,6 +22,21 @@ export function typeForTime(date = new Date()) {
   return 'snack';
 }
 
+/** Widget/shortcut deep links: ?photo=1 opens on the photo step, ?repeat=last fills in the latest meal. */
+export function readMealLink(searchParams) {
+  return {
+    photoFirst: searchParams.get('photo') === '1',
+    repeatLast: searchParams.get('repeat') === 'last',
+  };
+}
+
+// The latest meal as a starting point for now: same food, carbs and photo, eaten now.
+export function repeatPrefill(meal) {
+  if (!meal) return null;
+  const { food_name, name, carbs, photo_id, photo_path } = meal;
+  return { food_name: food_name ?? name, carbs, photo_id: photo_id ?? null, photo_path: photo_path ?? null };
+}
+
 function initialForm(prefill = {}) {
   const name = prefill.food_name ?? prefill.name ?? '';
   return {
@@ -30,6 +45,8 @@ function initialForm(prefill = {}) {
     // A repeated meal takes the type of when it is eaten now, not when it was eaten before.
     meal_type: typeForTime(prefill.logged_at ? new Date(prefill.logged_at) : new Date()),
     photo_id: prefill.photo_id ?? null,
+    // Account copy of a repeated meal's photo: shows (and is reused) when this device lost its copy.
+    photo_path: prefill.photo_path ?? null,
     notes: prefill.notes ?? '',
     logged_at: prefill.logged_at ?? null,
     favourite: isStarred(name),
@@ -47,6 +64,8 @@ function validate(form) {
 export default function MealLogSheet() {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const [searchParams] = useSearchParams();
+  const [{ photoFirst, repeatLast }] = useState(() => readMealLink(searchParams));
   const [form, setForm] = useState(() => initialForm(state?.prefill));
   const [shortcuts, setShortcuts] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -67,16 +86,20 @@ export default function MealLogSheet() {
   useEffect(() => {
     let cancelled = false;
     getMeals(50).then(({ data }) => {
-      if (!cancelled) setShortcuts(getMealShortcuts(data ?? []));
+      if (cancelled) return;
+      setShortcuts(getMealShortcuts(data ?? []));
+      // Only fills an untouched form; the user still checks it and presses Save.
+      const last = repeatLast && !prefilled ? repeatPrefill(data?.[0]) : null;
+      if (last) setForm((f) => (f.food_name || f.carbs || f.photo_id ? f : initialForm(last)));
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [repeatLast, prefilled]);
 
   const close = () => navigate(state?.background ?? '/dashboard');
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   function applyShortcut(s) {
-    setForm((f) => ({ ...f, food_name: s.food_name, carbs: String(s.carbs), meal_type: typeForTime(f.logged_at ? new Date(f.logged_at) : new Date()), photo_id: s.photo_id, favourite: s.starred }));
+    setForm((f) => ({ ...f, food_name: s.food_name, carbs: String(s.carbs), meal_type: typeForTime(f.logged_at ? new Date(f.logged_at) : new Date()), photo_id: s.photo_id, photo_path: null, favourite: s.starred }));
     setError(null);
   }
 
@@ -92,12 +115,12 @@ export default function MealLogSheet() {
       return;
     }
     ownPhotos.current.add(id);
-    setForm((f) => ({ ...f, photo_id: id }));
+    setForm((f) => ({ ...f, photo_id: id, photo_path: null }));
   }
 
   function removePhoto() {
     if (ownPhotos.current.has(form.photo_id)) deletePhoto(form.photo_id);
-    setForm((f) => ({ ...f, photo_id: null }));
+    setForm((f) => ({ ...f, photo_id: null, photo_path: null }));
   }
 
   async function submit(event) {
@@ -116,7 +139,8 @@ export default function MealLogSheet() {
       meal_type: form.meal_type,
       notes: form.notes.trim() || null,
       logged_at: resolveWhen(form.logged_at),
-      ...(form.photo_id ? { photo_id: form.photo_id } : {}),
+      // ponytail: a stored path is reused as-is (uploadPhoto passes it through), so no re-upload.
+      ...(form.photo_path || form.photo_id ? { photo_id: form.photo_path ?? form.photo_id } : {}),
     };
     const { error: saveError } = await addMeal(meal);
     setSaving(false);
@@ -131,9 +155,56 @@ export default function MealLogSheet() {
     close();
   }
 
+  const photoAlt = form.food_name ? `Photo of ${form.food_name}` : 'Meal photo';
+  // A widget can't open the camera itself; the first tap here does. No `capture`, so iOS offers camera or library.
+  const photoSection = (
+    <div className="flex flex-col gap-xs">
+      {!photoFirst && <span className="text-label-caps text-text-secondary">Photo</span>}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={pickPhoto}
+      />
+      {form.photo_id || form.photo_path ? (
+        <div className="flex items-center gap-sm">
+          <MealPhoto photoId={form.photo_id} photoPath={form.photo_path} size={photoFirst ? 96 : 64} alt={photoAlt} />
+          <button type="button" onClick={removePhoto} className="h-11 px-md rounded-lg border border-border-subtle text-text-secondary">
+            Remove photo
+          </button>
+        </div>
+      ) : photoFirst ? (
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={photoBusy}
+          className="h-14 w-full flex items-center justify-center gap-xs rounded-lg border border-border-default bg-surface-raised text-text-primary font-medium text-body-base disabled:opacity-50"
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+          {photoBusy ? 'Adding photo...' : 'Take photo'}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={photoBusy}
+          className="h-11 flex items-center justify-center gap-xs rounded-lg border border-border-subtle bg-surface-raised text-text-primary disabled:opacity-50"
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+          {photoBusy ? 'Adding photo...' : 'Add photo'}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <Sheet open onOpenChange={(open) => { if (!open) close(); }} title="Log meal">
       <form onSubmit={submit} className="flex flex-col gap-md font-body" noValidate>
+        {photoFirst && photoSection}
+
         {!prefilled && shortcuts.length > 0 && (
           <div className="flex flex-col gap-xs">
             <span id="meal-shortcuts-label" className="text-label-caps text-text-secondary">Recent & favourites</span>
@@ -187,28 +258,7 @@ export default function MealLogSheet() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-xs">
-          <span className="text-label-caps text-text-secondary">Photo</span>
-          <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={pickPhoto} />
-          {form.photo_id ? (
-            <div className="flex items-center gap-sm">
-              <MealPhoto photoId={form.photo_id} size={64} alt={form.food_name ? `Photo of ${form.food_name}` : 'Meal photo'} />
-              <button type="button" onClick={removePhoto} className="h-11 px-md rounded-lg border border-border-subtle text-text-secondary">
-                Remove photo
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={photoBusy}
-              className="h-11 flex items-center justify-center gap-xs rounded-lg border border-border-subtle bg-surface-raised text-text-primary disabled:opacity-50"
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">photo_camera</span>
-              {photoBusy ? 'Adding photo...' : 'Add photo'}
-            </button>
-          )}
-        </div>
+        {!photoFirst && photoSection}
 
         <WhenField value={form.logged_at} onChange={(value) => setForm((f) => ({ ...f, logged_at: value }))} />
 

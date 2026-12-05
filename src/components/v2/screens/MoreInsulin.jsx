@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getInsulinDoses } from '../../../lib/dataService';
+import { getInsulinDoses, subscribeToDemoDataChanges } from '../../../lib/dataService';
 import ActivityRow from '../cards/ActivityRow';
 import EmptyState from '../ui/EmptyState';
 import ScreenSkeleton from '../ui/Skeleton';
 import BackLink from '../ui/BackLink';
+import EntrySheet from '../sheets/EntrySheet';
 
 function formatDay(dateValue) {
   const date = new Date(dateValue);
@@ -30,6 +31,9 @@ export default function MoreInsulin() {
   const navigate = useNavigate();
   const [doses, setDoses] = useState(null);
   const [error, setError] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  useEffect(() => subscribeToDemoDataChanges(() => setReloadKey((k) => k + 1)), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +54,7 @@ export default function MoreInsulin() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const groups = useMemo(() => {
     if (!doses) return [];
@@ -110,11 +114,20 @@ export default function MoreInsulin() {
                 unit="u"
                 time={formatTime(dose.logged_at ?? dose.created_at)}
                 source={dose.source}
+                onClick={() => setSelected({ ...dose, kind: 'insulin' })}
               />
             ))}
           </div>
         </section>
       ))}
+      <EntrySheet
+        entry={selected}
+        onOpenChange={(open) => {
+          if (open) return;
+          setSelected(null);
+          setReloadKey((k) => k + 1); // ponytail: refetch on close covers a delete even if no change event fires
+        }}
+      />
     </div>
   );
 }

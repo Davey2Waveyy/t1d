@@ -1,14 +1,25 @@
 // Repeatable meals: starred ("saved") meals plus distinct recent meals, so a usual
 // breakfast is one tap to prefill. Prefill only — the log sheet still needs Save.
 
-const SAVED_KEY = 'betatrace_saved_meals'
+const GUEST_KEY = 'betatrace_saved_meals'
 const listeners = new Set()
+let savedKey = GUEST_KEY
+
+const notify = () => { for (const listener of listeners) listener() }
+
+/** Scopes favourites to an account; null (or the offline guest id) uses the guest list. */
+export function setMealLibraryUser(userId) {
+  const next = userId && userId !== 'guest-uid' ? `${GUEST_KEY}:${userId}` : GUEST_KEY
+  if (next === savedKey) return
+  savedKey = next
+  notify()
+}
 
 const keyOf = (name) => String(name ?? '').trim().toLowerCase()
 
 function readSaved() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')
+    const parsed = JSON.parse(localStorage.getItem(savedKey) || '[]')
     return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
@@ -16,8 +27,8 @@ function readSaved() {
 }
 
 function writeSaved(list) {
-  localStorage.setItem(SAVED_KEY, JSON.stringify(list))
-  for (const listener of listeners) listener()
+  localStorage.setItem(savedKey, JSON.stringify(list))
+  notify()
 }
 
 export function getSavedMeals() {

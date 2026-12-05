@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import { getPhotoUrl } from '../../../lib/mealPhotos';
 
-export function usePhotoUrl(photo_id) {
+// photo_id: on-device IndexedDB key or an account storage path; photo_path: account copy as fallback.
+export function usePhotoUrl(photo_id, photo_path = null) {
   const [url, setUrl] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     let objectUrl = null;
+    // Only blob: URLs are ours to revoke; signed URLs are shared through the session cache.
+    const release = (u) => { if (u?.startsWith('blob:')) URL.revokeObjectURL(u); };
     setUrl(null);
-    if (!photo_id) return undefined;
-    getPhotoUrl(photo_id).catch(() => null).then((next) => {
+    if (!photo_id && !photo_path) return undefined;
+    getPhotoUrl(photo_id, photo_path).catch(() => null).then((next) => {
       if (cancelled) {
-        if (next) URL.revokeObjectURL(next);
+        release(next);
         return;
       }
       objectUrl = next;
@@ -19,15 +22,15 @@ export function usePhotoUrl(photo_id) {
     });
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      release(objectUrl);
     };
-  }, [photo_id]);
+  }, [photo_id, photo_path]);
 
   return url;
 }
 
-export default function MealPhoto({ photoId, size = 40, alt = '', className = '' }) {
-  const url = usePhotoUrl(photoId);
+export default function MealPhoto({ photoId, photoPath = null, size = 40, alt = '', className = '' }) {
+  const url = usePhotoUrl(photoId, photoPath);
   if (!url) return null;
   return (
     <img

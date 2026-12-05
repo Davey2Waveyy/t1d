@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDashboardData } from '../../../hooks/useDashboardData';
+import { useDashboardData, formatGlucose } from '../../../hooks/useDashboardData';
 import ActivityRow from '../cards/ActivityRow';
 import EmptyState from '../ui/EmptyState';
+import EntrySheet from '../sheets/EntrySheet';
 import ScreenSkeleton from '../ui/Skeleton';
 import { useSettings } from '../../../contexts/SettingsContext';
-import { toDisplayGlucose } from '../../../lib/glucoseUnits';
 import { mealResponse } from '../../../lib/mealResponse';
 import { getMealShortcuts, isStarred, toggleStar, subscribeToMealLibrary } from '../../../lib/mealLibrary';
 
@@ -36,7 +36,7 @@ export function formatResponse(response, unit, mealTime, now = Date.now()) {
   if (!response) return null;
   const span = now - new Date(mealTime).getTime() >= 2 * 3600000 ? 'in 2 h' : 'so far';
   if (response.rise <= 0) return `No rise ${span}`;
-  return `+${toDisplayGlucose(response.rise, unit)} ${unit} ${span}, peaked at ${response.minutesToPeak} min`;
+  return `+${formatGlucose(response.rise, unit)} ${unit} ${span}, peaked at ${response.minutesToPeak} min`;
 }
 
 export default function Meals() {
@@ -46,6 +46,7 @@ export default function Meals() {
   const unit = settings?.glucoseUnit ?? 'mg/dL';
   const [libraryVersion, setLibraryVersion] = useState(0);
   useEffect(() => subscribeToMealLibrary(() => setLibraryVersion((v) => v + 1)), []);
+  const [selected, setSelected] = useState(null);
 
   const openLog = (prefill) => navigate(LOG_PATH, { state: { background: '/dashboard/meals', prefill } });
   // libraryVersion re-reads the starred list after a star toggle.
@@ -134,6 +135,8 @@ export default function Meals() {
                         tone={(meal.meal_type ?? 'meal').toLowerCase()}
                         source={meal.source}
                         photoId={meal.photo_id}
+                        photoPath={meal.photo_path}
+                        onClick={() => setSelected({ ...meal, kind: 'meal' })}
                       />
                     </div>
                     {name && (
@@ -155,6 +158,7 @@ export default function Meals() {
           </div>
         </section>
       ))}
+      <EntrySheet entry={selected} onOpenChange={(open) => !open && setSelected(null)} />
     </div>
   );
 }

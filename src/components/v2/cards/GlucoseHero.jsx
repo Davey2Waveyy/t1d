@@ -27,19 +27,33 @@ export function readingAge(iso, now = Date.now()) {
   return `${Math.floor(minutes / 1440)} d ago`;
 }
 
+/** Plain warning once the latest reading is over 15 min old, so an old number is not read as current. */
+export function staleNotice(iso, now = Date.now()) {
+  if (!iso) return null;
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60000);
+  if (minutes <= 15) return null;
+  return `Last reading ${readingAge(iso, now)}`;
+}
+
 // Current value + 24h chart in one card, so the trend is on screen the moment the app opens.
 // `value` and `thresholds` are in display units; `chartThresholds` are mg/dL for GlucoseChart.
 export default function GlucoseHero({ value, trend, recordedAt, unit = 'mg/dL', thresholds = { low: 70, high: 180 }, readings = [], meals = [], chartThresholds }) {
-  // Re-render each minute so "2 min ago" doesn't go stale while the app sits open.
+  // Re-render each minute and on return to the app, so the age and stale warning stay current.
   const [, tick] = useReducer((n) => n + 1, 0);
   useEffect(() => {
     const id = setInterval(tick, 60000);
-    return () => clearInterval(id);
+    const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   const status = glucoseStatus(value, thresholds);
   const trendInfo = TREND[trend] ?? TREND.stable;
   const age = readingAge(recordedAt);
+  const stale = staleNotice(recordedAt);
 
   return (
     <section aria-label="Current glucose" className="bg-surface-raised border border-border-subtle rounded-lg p-4 flex flex-col gap-sm">
@@ -58,7 +72,14 @@ export default function GlucoseHero({ value, trend, recordedAt, unit = 'mg/dL', 
               {status.label}
             </span>
             <span>{trendInfo.label}</span>
-            {age && <span className="text-text-muted tabular-nums">{age}</span>}
+            {stale ? (
+              <span className="inline-flex items-center gap-1 font-medium text-text-primary tabular-nums">
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                {stale}
+              </span>
+            ) : (
+              age && <span className="text-text-muted tabular-nums">{age}</span>
+            )}
           </p>
         </div>
         <Link

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { accountSyncUnavailable, isSupabaseConfigured, supabase } from '../lib/supabase'
+import { setMealLibraryUser } from '../lib/mealLibrary'
+import { clearSignedUrlCache } from '../lib/mealPhotos'
 
 const AuthContext = createContext({})
 
@@ -11,7 +13,13 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
+  const [user, setUserState] = useState(null)
+  // Scope favourites before the re-render, so children never read the previous account's list.
+  // ponytail: legacy favourites under the unscoped guest key stay where they are.
+  const setUser = useCallback((next) => {
+    setMealLibraryUser(next?.id ?? null)
+    setUserState(next)
+  }, [])
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [isGuest, setIsGuest] = useState(() => {
@@ -81,6 +89,7 @@ export function AuthProvider({ children }) {
         if (session?.user) {
           await fetchProfile(session.user.id)
         } else {
+          clearSignedUrlCache()
           setProfile(null)
           setLoading(false)
         }
@@ -88,7 +97,7 @@ export function AuthProvider({ children }) {
     )
 
     return () => subscription.unsubscribe()
-  }, [fetchProfile])
+  }, [fetchProfile, setUser])
 
   async function signUp({ email, password, fullName }) {
     if (!supabase) return { data: null, error: accountSyncUnavailable }
@@ -134,6 +143,7 @@ export function AuthProvider({ children }) {
 
     const { error } = supabase ? await supabase.auth.signOut() : { error: null }
     if (!error) {
+      clearSignedUrlCache()
       setUser(null)
       setProfile(null)
       setIsGuest(false)
