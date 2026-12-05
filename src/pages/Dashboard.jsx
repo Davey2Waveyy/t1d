@@ -56,7 +56,10 @@ export default function Dashboard() {
   const getSettings = useCallback(() => settingsRef.current, []);
   const webMcpStatus = useWebMcpTools({ enabled: isGuest, getSettings });
 
-  const SheetComponent = SHEETS[location.pathname];
+  // Widget/shortcut links open fresh with no router state (and may carry a trailing slash);
+  // the sheet then sits over Home and closes to /dashboard.
+  const sheetPath = location.pathname.replace(/\/+$/, '');
+  const SheetComponent = SHEETS[sheetPath];
   const baseLocation = SheetComponent
     ? { ...location, pathname: location.state?.background ?? '/dashboard' }
     : location;
@@ -109,7 +112,7 @@ export default function Dashboard() {
       <BottomNav onPressLog={() => setLogOpen(true)} />
 
       <AnimatePresence>
-        {SheetComponent && <SheetComponent key={location.pathname} />}
+        {SheetComponent && <SheetComponent key={sheetPath} />}
       </AnimatePresence>
 
       <LogActionSheet open={logOpen} onOpenChange={setLogOpen} />

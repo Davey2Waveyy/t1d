@@ -8,6 +8,7 @@ import { SettingsProvider } from './contexts/SettingsContext';
 
 function ProtectedRoute({ children }) {
   const { user, loading, isGuest } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -19,7 +20,7 @@ function ProtectedRoute({ children }) {
   }
 
   if (!user && !isGuest) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/" replace state={{ from: location.pathname + location.search }} />;
   }
 
   return children;

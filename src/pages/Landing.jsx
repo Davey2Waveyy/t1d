@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,6 +22,9 @@ const NAV_LINKS = [
 
 export default function Landing() {
   const navigate = useNavigate();
+  // Deep link the auth guard bounced here; only in-app dashboard paths, never an open redirect.
+  const from = useLocation().state?.from;
+  const target = typeof from === 'string' && from.startsWith('/dashboard') ? from : '/dashboard';
   const { user, continueAsGuest, isGuest } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,7 +34,7 @@ export default function Landing() {
     continueAsGuest();
     setShowLogin(false);
     setMenuOpen(false);
-    navigate('/dashboard');
+    navigate(target);
   };
 
   useEffect(() => {
@@ -48,8 +51,8 @@ export default function Landing() {
 
   // Keep the marketing page reachable in guest mode; only signed-in accounts skip it.
   useEffect(() => {
-    if (user && !isGuest) navigate('/dashboard');
-  }, [user, isGuest, navigate]);
+    if (user && !isGuest) navigate(target, { replace: true });
+  }, [user, isGuest, navigate, target]);
 
   if (user && !isGuest) return null;
 
