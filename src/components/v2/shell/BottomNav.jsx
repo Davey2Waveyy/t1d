@@ -10,7 +10,7 @@ const items = [
 
 export default function BottomNav({ onPressLog }) {
   return (
-    <nav className="z-40 w-full flex-shrink-0 pb-safe bg-surface-base/85 backdrop-blur-xl border-t border-border-subtle text-[10px] font-medium font-body flex justify-around items-center h-20 px-2">
+    <nav className="z-40 w-full flex-shrink-0 pb-safe bg-surface-base/85 backdrop-blur-xl border-t border-border-subtle text-[10px] font-medium font-body flex justify-around items-center h-[calc(5rem+env(safe-area-inset-bottom))] px-2">
       {items.slice(0, 2).map((item) => (
         <NavItem key={item.to} {...item} />
       ))}

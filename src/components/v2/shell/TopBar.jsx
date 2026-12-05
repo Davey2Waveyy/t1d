@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export default function TopBar({ user, isGuest, hasGuestNotification, onPressNotifications }) {
   return (
-    <header className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl flex items-center justify-between px-md h-16 pt-safe flex-shrink-0 border-b border-border-subtle/50">
+    <header className="sticky top-0 z-40 bg-surface-base/80 backdrop-blur-xl flex items-center justify-between px-md h-[calc(4rem+env(safe-area-inset-top))] pt-safe flex-shrink-0 border-b border-border-subtle/50">
       <Link
         to="/dashboard"
         aria-label="Betatrace home"

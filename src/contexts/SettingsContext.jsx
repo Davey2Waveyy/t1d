@@ -42,6 +42,7 @@ export function SettingsProvider({ children }) {
     root.classList.toggle('dark-theme', settings.darkMode !== false);
     root.classList.toggle('dark', settings.darkMode !== false);
     root.style.colorScheme = settings.darkMode === false ? 'light' : 'dark';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.darkMode === false ? '#F7F7F5' : '#0F1011');
   }, [settings.darkMode]);
 
   useEffect(() => {

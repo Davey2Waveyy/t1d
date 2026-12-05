@@ -366,3 +366,9 @@ input[type='number']::-webkit-inner-spin-button {
 
 /* Numbers line up without a monospace font */
 .font-mono, .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Feel like an app when installed */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
+* { -webkit-tap-highlight-color: transparent; }
