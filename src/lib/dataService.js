@@ -2,11 +2,15 @@ import { supabase } from './supabase'
 import { mockGlucoseReadings, mockMeals, mockDoses, mockSettings } from './mockData'
 import { sanitizeStoredSettings } from './publishConfig'
 import { getDexcomGlucose, isDexcomConnected, subscribeToDexcomChanges } from './dexcomShare'
+import { deletePhoto } from './mealPhotos'
+import { getSavedMeals } from './mealLibrary'
 
 const DEMO_MEALS_KEY = 'betatrace_demo_meals'
 const DEMO_DOSES_KEY = 'betatrace_demo_insulin_doses'
 const DEMO_GLUCOSE_KEY = 'betatrace_demo_glucose_readings'
 const DEMO_SETTINGS_KEY = 'betatrace_settings'
+// Supabase meals have no photo column: photos stay on-device, keyed by meal id.
+const MEAL_PHOTOS_KEY = 'betatrace_meal_photos'
 export const DEMO_SEVEN_DAY_HOURS = 24 * 7
 export const DEMO_MAX_CHART_POINTS = 336
 
@@ -256,8 +260,9 @@ function validateMealInput(meal) {
   }
 
   const notes = trimText(meal.notes, NOTES_MAX_LENGTH, 'meal.notes')
+  const photoId = trimText(meal.photoId, 100, 'meal.photoId') ?? null
 
-  return { foodName, carbs, mealType, notes }
+  return { foodName, carbs, mealType, notes, photoId }
 }
 
 function validateInsulinInput(insulin) {
@@ -362,6 +367,7 @@ function buildMealRecord(meal, occurredAt, source) {
     carbs: meal.carbs,
     meal_type: meal.mealType,
     notes: meal.notes,
+    photo_id: meal.photoId,
     logged_at: occurredAt,
     source,
     user_id: 'guest-uid',
@@ -426,7 +432,11 @@ export function addDemoEntryBatch({ occurredAt, glucose, meal, insulin, source =
  * or the guest-notification-seen flag.
  */
 export function resetDemoData() {
+  // Photos of the meals being cleared go too, unless a favourite or a synced meal still uses them.
+  // Favourites themselves are kept: they are the user's own list, not demo data.
+  const photoIds = readDemoList(DEMO_MEALS_KEY).map((m) => m.photo_id).filter(Boolean)
   getStorage().removeItem(DEMO_MEALS_KEY)
+  for (const id of new Set(photoIds)) if (!photoStillUsed(id)) deletePhoto(id)
   getStorage().removeItem(DEMO_DOSES_KEY)
   getStorage().removeItem(DEMO_GLUCOSE_KEY)
   notifyDemoDataChange({ type: 'reset' })
@@ -447,7 +457,21 @@ export async function getMeals(limit = 50) {
     .select('*')
     .order('logged_at', { ascending: false })
     .limit(limit)
-  return { data: data || [], error }
+  const photos = readMealPhotoMap()
+  return { data: (data || []).map((m) => (photos[m.id] ? { ...m, photo_id: photos[m.id] } : m)), error }
+}
+
+function readMealPhotoMap() {
+  try {
+    const parsed = JSON.parse(getStorage().getItem(MEAL_PHOTOS_KEY) || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeMealPhotoMap(map) {
+  getStorage().setItem(MEAL_PHOTOS_KEY, JSON.stringify(map))
 }
 
 export async function addMeal(meal) {
@@ -461,6 +485,7 @@ export async function addMeal(meal) {
           carbs: meal.carbs,
           mealType: meal.meal_type,
           notes: meal.notes,
+          photoId: meal.photo_id,
         },
         source: 'manual',
       })
@@ -470,22 +495,53 @@ export async function addMeal(meal) {
     }
   }
 
+  const { photo_id: photoId, ...row } = meal
   const { data, error } = await supabase
     .from('meals')
-    .insert({ ...meal, user_id: user.id })
+    .insert({ ...row, user_id: user.id })
     .select()
     .single()
+  if (data?.id && photoId) {
+    writeMealPhotoMap({ ...readMealPhotoMap(), [data.id]: photoId })
+    return { data: { ...data, photo_id: photoId }, error }
+  }
   return { data, error }
 }
 
-export async function deleteMeal(id) {
-  if (!supabase) return { error: null }
+// A re-logged or starred meal can share a photo; only drop it once nothing uses it.
+function photoStillUsed(photoId) {
+  return (
+    readDemoList(DEMO_MEALS_KEY).some((m) => m.photo_id === photoId) ||
+    Object.values(readMealPhotoMap()).includes(photoId) ||
+    getSavedMeals().some((m) => m.photo_id === photoId)
+  )
+}
 
-  const { error } = await supabase
-    .from('meals')
-    .delete()
-    .eq('id', id)
-  return { error }
+export async function deleteMeal(id) {
+  const user = await getCurrentUser()
+  const photos = readMealPhotoMap()
+  let photoId = photos[id]
+  let error = null
+
+  if (!user) {
+    const meals = readDemoList(DEMO_MEALS_KEY)
+    photoId = photoId ?? meals.find((m) => m.id === id)?.photo_id
+    writeDemoList(DEMO_MEALS_KEY, meals.filter((m) => m.id !== id))
+    notifyDemoDataChange({ type: 'delete', source: 'manual' })
+  } else {
+    // RLS or a wrong id deletes 0 rows without an error: only drop the photo if a row really went.
+    const res = await supabase.from('meals').delete().eq('id', id).select('id')
+    error = res.error
+    if (!error && !res.data?.length) return { error: { message: 'Meal not found.' } }
+  }
+  if (error) return { error }
+
+  if (id in photos) {
+    delete photos[id]
+    writeMealPhotoMap(photos)
+  }
+  if (photoId && !photoStillUsed(photoId)) await deletePhoto(photoId)
+  return { error: null }
 }
 
 // ============================================

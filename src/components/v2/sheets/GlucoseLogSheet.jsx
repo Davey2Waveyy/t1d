@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Sheet from '../ui/Sheet';
 import Field, { inputCls } from '../ui/Field';
+import WhenField, { resolveWhen } from '../ui/WhenField';
+import { isDexcomConnected } from '../../../lib/dexcomShare';
 import { addGlucoseReading } from '../../../lib/dataService';
 import { useOnline } from '../../../hooks/useOnline';
 import { useSettings } from '../../../contexts/SettingsContext';
@@ -11,9 +13,12 @@ export default function GlucoseLogSheet() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { settings } = useSettings();
-  const [value, setValue] = useState('');
-  const [unit, setUnit] = useState(settings.glucoseUnit ?? 'mg/dL');
-  const [notes, setNotes] = useState('');
+  const prefill = state?.prefill ?? {};
+  const [value, setValue] = useState(prefill.value != null ? String(prefill.value) : '');
+  const [unit, setUnit] = useState(prefill.unit ?? settings.glucoseUnit ?? 'mg/dL');
+  const [notes, setNotes] = useState(prefill.notes ?? '');
+  const [when, setWhen] = useState(prefill.recorded_at ?? null);
+  const [dexcom] = useState(isDexcomConnected);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const online = useOnline();
@@ -30,7 +35,7 @@ export default function GlucoseLogSheet() {
       value: toMgDl(value, unit),
       unit,
       notes,
-      recorded_at: new Date().toISOString(),
+      recorded_at: resolveWhen(when),
     });
     setSaving(false);
 
@@ -45,6 +50,7 @@ export default function GlucoseLogSheet() {
   return (
     <Sheet open onOpenChange={(open) => { if (!open) close(); }} title="Log glucose reading">
       <form onSubmit={submit} className="flex flex-col gap-md">
+        {dexcom && <p className="text-text-muted text-body-base">Dexcom is logging readings automatically. Add a fingerstick here.</p>}
         <Field label="Reading" unit={unit}>
           <input
             type="number"
@@ -56,20 +62,23 @@ export default function GlucoseLogSheet() {
             className={inputCls}
           />
         </Field>
-        <Field label="Unit">
-          <div className="flex gap-sm">
+        <div className="flex flex-col gap-xs">
+          <span id="glucose-unit-label" className="text-label-caps text-text-secondary">Unit</span>
+          <div className="flex gap-sm" role="group" aria-labelledby="glucose-unit-label">
             {['mg/dL', 'mmol/L'].map((u) => (
               <button
                 type="button"
                 key={u}
                 onClick={() => setUnit(u)}
-                className={`flex-1 py-sm rounded-lg border text-data-mono font-mono ${unit === u ? 'bg-primary/20 border-primary text-primary' : 'bg-surface-overlay border-border-subtle text-text-secondary'}`}
+                aria-pressed={unit === u}
+                className={`flex-1 h-11 rounded-lg border font-body ${unit === u ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-text-secondary'}`}
               >
                 {u}
               </button>
             ))}
           </div>
-        </Field>
+        </div>
+        <WhenField value={when} onChange={setWhen} />
         <Field label="Note">
           <textarea
             value={notes}
