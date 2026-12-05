@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { ResponsiveContainer, ComposedChart, Area, Scatter, XAxis, YAxis, ReferenceArea, Tooltip } from 'recharts';
 import { toDisplayGlucose } from '../../../lib/glucoseUnits';
 import { buildGlucoseChartData, buildMealMarkerData } from './glucoseChartData';
@@ -35,7 +36,9 @@ function ChartTooltip({ active, payload, label, unit }) {
   );
 }
 
-export default function GlucoseChart({ readings, meals = [], height = 180, unit = 'mg/dL', thresholds = { low: 70, high: 180 } }) {
+// `framed={false}` drops the card chrome so the chart can sit inside another card (Home's top card).
+export default function GlucoseChart({ readings, meals = [], height = 180, unit = 'mg/dL', thresholds = { low: 70, high: 180 }, framed = true }) {
+  const reducedMotion = useReducedMotion();
   const data = useMemo(() => buildGlucoseChartData(readings, unit), [readings, unit]);
   const low = toDisplayGlucose(thresholds.low, unit);
   const high = toDisplayGlucose(thresholds.high, unit);
@@ -48,20 +51,14 @@ export default function GlucoseChart({ readings, meals = [], height = 180, unit 
     : new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', hour12: true });
 
   return (
-    <div className="bg-surface-raised border border-border-subtle rounded-2xl p-4 shadow-raise" style={{ height, position: 'relative' }}>
+    <div className={framed ? 'bg-surface-raised border border-border-subtle rounded-2xl p-4 shadow-raise' : ''} style={{ height, position: 'relative' }}>
       <ResponsiveContainer
         width="100%"
         height="100%"
         minWidth={0}
-        initialDimension={{ width: 320, height: Math.max(1, height - 32) }}
+        initialDimension={{ width: 320, height: Math.max(1, framed ? height - 32 : height) }}
       >
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: 8 }}>
-          <defs>
-            <linearGradient id="glucoseFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
           <ReferenceArea y1={low} y2={high} fill="var(--glucose-normal)" fillOpacity={0.05} stroke="var(--glucose-normal)" strokeOpacity={0.14} strokeDasharray="3 5" />
           <XAxis
             dataKey="t"
@@ -69,7 +66,7 @@ export default function GlucoseChart({ readings, meals = [], height = 180, unit 
             domain={['dataMin', 'dataMax']}
             tickFormatter={formatTick}
             stroke="var(--text-muted)"
-            tick={{ fontSize: 10, fontFamily: 'Spline Sans Mono' }}
+            tick={{ fontSize: 11, fontFamily: 'Instrument Sans' }}
             axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
             tickLine={false}
             minTickGap={42}
@@ -84,10 +81,11 @@ export default function GlucoseChart({ readings, meals = [], height = 180, unit 
             dataKey="value"
             stroke="var(--primary)"
             strokeWidth={2}
-            fill="url(#glucoseFill)"
+            fill="var(--primary)"
+            fillOpacity={0.08}
             dot={false}
             activeDot={{ r: 4, fill: 'var(--primary)', stroke: 'var(--surface-base)', strokeWidth: 2 }}
-            isAnimationActive
+            isAnimationActive={!reducedMotion}
             animationDuration={700}
             animationEasing="ease-out"
           />

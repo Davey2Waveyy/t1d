@@ -1,52 +1,71 @@
 import { useNavigate } from 'react-router-dom';
 import GlucoseHero from '../cards/GlucoseHero';
-import StatCard from '../cards/StatCard';
+import QuickLog from '../cards/QuickLog';
 import ActivityRow from '../cards/ActivityRow';
-import GlucoseChart from '../charts/GlucoseChart';
 import EmptyState from '../ui/EmptyState';
-import ScreenSkeleton from '../ui/Skeleton';
 import { useDashboardData } from '../../../hooks/useDashboardData';
-import { useAuth } from '../../../contexts/AuthContext';
 import { useSettings } from '../../../contexts/SettingsContext';
-import { getThresholds, toDisplayGlucose, toMgDl } from '../../../lib/glucoseUnits';
-
-function relTime(iso) {
-  if (!iso) return null;
-
-  const diff = (Date.now() - new Date(iso).getTime()) / 60000;
-  if (diff < 1) return 'just now';
-  if (diff < 60) return `${Math.floor(diff)}m ago`;
-  if (diff < 1440) return `${Math.floor(diff / 60)}h ago`;
-  return `${Math.floor(diff / 1440)}d ago`;
-}
+import { getThresholds, toDisplayGlucose } from '../../../lib/glucoseUnits';
 
 function formatClock(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+// Shaped like the loaded screen: top card with chart, log buttons, today strip, rows.
+function HomeSkeleton() {
+  return (
+    <div className="flex flex-col gap-lg" aria-hidden="true">
+      <div className="skeleton h-[300px] w-full rounded-lg" />
+      <div className="grid grid-cols-3 gap-sm">
+        <div className="skeleton h-11 rounded-lg" />
+        <div className="skeleton h-11 rounded-lg" />
+        <div className="skeleton h-11 rounded-lg" />
+      </div>
+      <div className="skeleton h-16 rounded-lg" />
+      <div className="flex flex-col gap-2">
+        <div className="skeleton h-16 rounded-lg" />
+        <div className="skeleton h-16 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+// Carbs and insulin since local midnight. (calculateStats zeroes these when there are no glucose readings.)
+function sinceMidnight(items, field, key) {
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const total = items
+    .filter((i) => new Date(i[key]).getTime() >= midnight.getTime())
+    .reduce((sum, i) => sum + (Number(i[field]) || 0), 0);
+  return Math.round(total * 10) / 10;
+}
+
+function TodayFigure({ label, value, unit }) {
+  return (
+    <div className="flex flex-col gap-xs px-3 py-2">
+      <dt className="font-body text-[13px] text-text-secondary">{label}</dt>
+      <dd className="font-body text-[20px] font-semibold text-text-primary tabular-nums">
+        {value ?? '—'}{value != null && <span className="ml-0.5 text-[13px] font-normal text-text-muted">{unit}</span>}
+      </dd>
+    </div>
+  );
+}
+
 export default function Home() {
-  const { user } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
   const { loading, error, stats, glucose, meals, insulin, recentActivity } = useDashboardData();
 
-  if (loading) return <ScreenSkeleton />;
+  if (loading) return <HomeSkeleton />;
 
   const lastReading = glucose[glucose.length - 1];
   const thresholds = getThresholds(settings);
-  const target = toDisplayGlucose(
-    toMgDl(settings.targetGlucose, settings.glucoseUnit) ?? 110,
-    settings.glucoseUnit,
-  );
   const isEmpty = !lastReading && meals.length === 0 && insulin.length === 0;
 
   return (
     <div className="flex flex-col gap-lg">
-      <div className="flex flex-col gap-xs">
-        <h1 className="font-body text-title-lg text-text-primary">Good {greeting()}, {user?.email?.split('@')[0] ?? 'friend'}</h1>
-        <p className="font-body text-body-base text-text-secondary">Here is your daily snapshot.</p>
-      </div>
+      <h1 className="sr-only">Today</h1>
 
       {error && <p className="text-glucose-low text-body-base">Some dashboard data could not load.</p>}
 
@@ -61,37 +80,30 @@ export default function Home() {
       ) : (
         <>
           <GlucoseHero
-            value={toDisplayGlucose(stats?.currentGlucose, settings.glucoseUnit)}
+            value={lastReading ? toDisplayGlucose(stats?.currentGlucose, settings.glucoseUnit) : null}
             trend={stats?.glucoseTrend}
-            updatedAt={relTime(lastReading?.recorded_at)}
+            recordedAt={lastReading?.recorded_at}
             unit={settings.glucoseUnit}
-            target={target}
             thresholds={{
               low: toDisplayGlucose(thresholds.low, settings.glucoseUnit),
               high: toDisplayGlucose(thresholds.high, settings.glucoseUnit),
             }}
+            readings={glucose}
+            meals={meals}
+            chartThresholds={thresholds}
           />
 
-          <div className="grid grid-cols-2 gap-sm">
-            <StatCard label="Today's Carbs" value={stats?.carbsToday} unit="g" unitTone="chart-carbs" />
-            <StatCard label="Last Insulin" value={insulin[0]?.units} unit="u" unitTone="chart-insulin" />
-            <StatCard label="Time in Range" value={stats?.timeInRange} unit="%" />
-            <StatCard label="A1C Est." value={stats?.estimatedA1C} unit="%" decimals={1} />
-          </div>
+          <QuickLog meals={meals} />
 
-          <div className="flex flex-col gap-sm">
-            <div className="flex justify-between items-end">
-              <h2 className="font-body text-[18px] font-semibold text-text-primary">24h Trend</h2>
-              <button onClick={() => navigate('/dashboard/glucose')} className="font-mono text-data-mono text-primary flex items-center gap-1">
-                Details <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-              </button>
-            </div>
-            <GlucoseChart readings={glucose} unit={settings.glucoseUnit} thresholds={thresholds} />
-          </div>
+          <section aria-labelledby="today-heading" className="flex flex-col gap-sm">
+            <h2 id="today-heading" className="font-body text-[18px] font-semibold text-text-primary">Today</h2>
+            <dl className="grid grid-cols-3 divide-x divide-border-subtle bg-surface-raised border border-border-subtle rounded-lg">
+              <TodayFigure label="In range 24 h" value={glucose.length ? stats?.timeInRange : null} unit="%" />
+              <TodayFigure label="Carbs" value={sinceMidnight(meals, 'carbs', 'logged_at')} unit="g" />
+              <TodayFigure label="Insulin" value={sinceMidnight(insulin, 'units', 'logged_at')} unit="u" />
+            </dl>
 
-          {recentActivity.length > 0 && (
-            <div className="flex flex-col gap-sm">
-              <h2 className="font-body text-[18px] font-semibold text-text-primary">Recent Activity</h2>
+            {recentActivity.length > 0 && (
               <div className="flex flex-col gap-2">
                 {recentActivity.map((activity) => (
                   <ActivityRow
@@ -101,17 +113,10 @@ export default function Home() {
                   />
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </section>
         </>
       )}
     </div>
   );
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'morning';
-  if (hour < 18) return 'afternoon';
-  return 'evening';
 }

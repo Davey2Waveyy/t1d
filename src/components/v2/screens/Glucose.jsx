@@ -50,9 +50,6 @@ export default function Glucose() {
     <div className="flex flex-col gap-lg">
       <div className="flex flex-col gap-xs">
         <h1 className="font-body text-title-lg text-text-primary">Glucose Trends</h1>
-        <p className="font-body text-body-base text-text-secondary">
-          Review patterns, range balance, and recent readings.
-        </p>
       </div>
 
       <div className="grid grid-cols-4 gap-sm bg-surface-input rounded-lg p-1">
@@ -60,8 +57,9 @@ export default function Glucose() {
           <button
             key={item.key}
             type="button"
+            aria-pressed={range.key === item.key}
             onClick={() => handleRangeChange(item)}
-            className={`py-sm rounded font-mono text-data-mono transition-colors ${
+            className={`h-11 rounded-lg font-body text-body-base tabular-nums transition-colors ${
               range.key === item.key ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -82,17 +80,17 @@ export default function Glucose() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-sm">
-            <StatCard label="Avg Glucose" value={toDisplayGlucose(stats?.avgGlucose, settings.glucoseUnit)} unit={settings.glucoseUnit} />
-            <StatCard label="GMI" value={stats?.estimatedA1C} unit="%" decimals={1} />
-          </div>
-
           <div className="flex flex-col gap-sm">
             <div className="flex justify-between items-end">
               <h2 className="font-body text-[18px] font-semibold text-text-primary">Trend</h2>
               <span className="font-mono text-data-mono text-text-muted">Last {range.label}</span>
             </div>
             <GlucoseChart readings={readings} meals={meals} height={220} unit={settings.glucoseUnit} thresholds={thresholds} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-sm">
+            <StatCard label="Avg Glucose" value={toDisplayGlucose(stats?.avgGlucose, settings.glucoseUnit)} unit={settings.glucoseUnit} />
+            <StatCard label="GMI" value={stats?.estimatedA1C} unit="%" decimals={1} />
           </div>
 
           <TimeInRangeBar readings={readings} thresholds={thresholds} />

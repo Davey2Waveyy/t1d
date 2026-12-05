@@ -4,16 +4,20 @@ import { useSettings } from '../contexts/SettingsContext';
 import { getThresholds, toDisplayGlucose } from '../lib/glucoseUnits';
 import { DEFAULT_SETTINGS } from '../lib/publishConfig';
 
+const mealTypeLabel = (t) => (t ? t[0].toUpperCase() + t.slice(1) : 'Meal');
+
 function buildRecentActivity(meals, insulin, glucose, settings) {
   const mealItems = (meals ?? []).slice(0, 4).map((meal) => ({
     key: `meal-${meal.id ?? meal.logged_at}`,
     type: 'meal',
-    title: meal.meal_type ?? 'Meal',
-    subtitle: meal.food_name ?? meal.name,
+    // The food is what you recognise; the meal type is context.
+    title: meal.food_name ?? meal.name ?? 'Meal',
+    subtitle: mealTypeLabel(meal.meal_type),
     value: meal.carbs ?? 0,
     unit: 'g',
     occurredAt: meal.logged_at,
     source: meal.source,
+    photoId: meal.photo_id ?? null,
   }));
 
   const insulinItems = (insulin ?? []).slice(0, 4).map((dose) => ({
