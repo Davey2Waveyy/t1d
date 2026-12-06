@@ -11,14 +11,6 @@ struct CoachSettingsView: View {
 
     init() {}
 
-    // ponytail: verbatim copy of CoachPrompts.tones (§4.10, owner E). Swap for CoachPrompts.tones once E's file lands.
-    private static let tones: [CoachTone: (label: String, text: String)] = [
-        .calm: ("Calm", "Calm and steady. Short sentences, no exclamation marks, no alarming words. If they say how they feel, acknowledge it before the numbers."),
-        .encouraging: ("Encouraging", "Warm and encouraging. Notice what is going well first, frame problems as next steps, and celebrate small wins without overdoing it."),
-        .straight: ("Straight-talking", "Direct and to the point. Lead with the answer or the number, skip pleasantries and praise, and end with one practical takeaway."),
-        .playful: ("Playful", "Light and a little playful. Friendly humour and the odd emoji are fine, but never joke about lows, worrying highs, or anything they are upset about."),
-    ]
-
     var body: some View {
         @Bindable var store = store
         Form {
@@ -60,7 +52,7 @@ struct CoachSettingsView: View {
 
             Section {
                 Picker("Tone", selection: $store.aiProfile.tone) {
-                    ForEach(CoachTone.allCases) { Text(Self.tones[$0]?.label ?? $0.rawValue.capitalized).tag($0) }
+                    ForEach(CoachTone.allCases) { Text(CoachPrompts.tones[$0]?.label ?? $0.rawValue.capitalized).tag($0) }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
@@ -68,7 +60,7 @@ struct CoachSettingsView: View {
             } header: {
                 Text("Tone")
             } footer: {
-                Text(Self.tones[store.aiProfile.tone]?.text ?? "")
+                Text(CoachPrompts.tones[store.aiProfile.tone]?.text ?? "")
             }
             .listRowBackground(Color.surfaceRaised)
 
