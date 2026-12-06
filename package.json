@@ -20,7 +20,9 @@
   "dependencies": {
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.3",
+    "@capacitor/keyboard": "^8.0.6",
     "@remotion/google-fonts": "^4.0.451",
     "@supabase/supabase-js": "^2.101.0",
     "framer-motion": "^12.38.0",

@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,jsx}'],
   safelist: [
     'bg-glucose-normal/10', 'bg-glucose-normal/20', 'bg-glucose-normal/30', 'text-glucose-normal', 'border-glucose-normal/30',

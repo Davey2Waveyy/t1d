@@ -39,7 +39,7 @@ export default function StepperInput({
         <button
           type="button"
           onClick={() => nudge(-1)}
-          className="h-8 w-8 shrink-0 rounded-md border border-border-subtle bg-surface-overlay text-text-secondary transition-colors hover:text-text-primary"
+          className="h-8 w-8 shrink-0 rounded-md border border-border-subtle bg-surface-overlay text-text-secondary transition hover:text-text-primary active:scale-90 active:bg-surface-raised"
           aria-label={`Decrease ${label}`}
         >
           <span className="material-symbols-outlined text-[16px]">remove</span>
@@ -59,7 +59,7 @@ export default function StepperInput({
         <button
           type="button"
           onClick={() => nudge(1)}
-          className="h-8 w-8 shrink-0 rounded-md border border-border-subtle bg-surface-overlay text-text-secondary transition-colors hover:text-text-primary"
+          className="h-8 w-8 shrink-0 rounded-md border border-border-subtle bg-surface-overlay text-text-secondary transition hover:text-text-primary active:scale-90 active:bg-surface-raised"
           aria-label={`Increase ${label}`}
         >
           <span className="material-symbols-outlined text-[16px]">add</span>

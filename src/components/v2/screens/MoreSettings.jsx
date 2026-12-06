@@ -149,7 +149,7 @@ export default function MoreSettings() {
                   key={unit}
                   type="button"
                   onClick={() => setGlucoseUnit(unit)}
-                  className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${
+                  className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${
                     form.glucoseUnit === unit ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -193,14 +193,14 @@ export default function MoreSettings() {
             <button
               type="button"
               onClick={() => setForm((current) => ({ ...current, darkMode: true }))}
-              className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
             >
               Dark
             </button>
             <button
               type="button"
               onClick={() => setForm((current) => ({ ...current, darkMode: false }))}
-              className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${!form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${!form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
             >
               Light
             </button>

@@ -6,6 +6,7 @@ import WhenField, { resolveWhen } from '../ui/WhenField';
 import { isDexcomConnected } from '../../../lib/dexcomShare';
 import { addGlucoseReading } from '../../../lib/dataService';
 import { useOnline } from '../../../hooks/useOnline';
+import { tapFeedback } from '../../../lib/native';
 import { useSettings } from '../../../contexts/SettingsContext';
 import { toMgDl } from '../../../lib/glucoseUnits';
 
@@ -44,6 +45,7 @@ export default function GlucoseLogSheet() {
       return;
     }
 
+    tapFeedback();
     close();
   }
 

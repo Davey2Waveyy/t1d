@@ -21,7 +21,7 @@ export default function ActivityRow({ type, title, subtitle, value, unit, time, 
   return (
     <Row
       {...(onClick && { type: 'button', onClick })}
-      className={`w-full text-left bg-surface-overlay border border-border-subtle rounded-lg p-3 flex items-center gap-3${onClick ? ' hover:border-border-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : ''}`}
+      className={`w-full text-left bg-surface-overlay border border-border-subtle rounded-lg p-3 flex items-center gap-3${onClick ? ' hover:border-border-default active:scale-[0.98] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary' : ''}`}
     >
       {photoUrl ? (
         <img src={photoUrl} alt={title ? `Photo of ${title}` : 'Meal photo'} width={40} height={40} className="w-10 h-10 shrink-0 rounded-lg object-cover" />

@@ -7,7 +7,7 @@ import {
   sanitizeStoredSettings,
 } from '../lib/publishConfig';
 import { getThresholds } from '../lib/glucoseUnits';
-import { isNativeApp, setWidgetConfig } from '../lib/native';
+import { isNativeApp, setKeyboardDark, setWidgetConfig } from '../lib/native';
 
 const SettingsContext = createContext({});
 const SETTINGS_STORAGE_KEY = 'betatrace_settings';
@@ -45,6 +45,7 @@ export function SettingsProvider({ children }) {
     root.classList.toggle('dark', settings.darkMode !== false);
     root.style.colorScheme = settings.darkMode === false ? 'light' : 'dark';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.darkMode === false ? '#F7F7F5' : '#0F1011');
+    setKeyboardDark(settings.darkMode !== false);
   }, [settings.darkMode]);
 
   useEffect(() => {

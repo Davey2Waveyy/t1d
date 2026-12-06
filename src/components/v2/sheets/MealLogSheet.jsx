@@ -8,6 +8,7 @@ import { addMeal, getMeals } from '../../../lib/dataService';
 import { getMealShortcuts, isStarred, toggleStar } from '../../../lib/mealLibrary';
 import { savePhoto, deletePhoto } from '../../../lib/mealPhotos';
 import { useOnline } from '../../../hooks/useOnline';
+import { tapFeedback } from '../../../lib/native';
 
 const TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const fieldCls = inputCls.replace('font-mono', 'font-body');
@@ -152,6 +153,7 @@ export default function MealLogSheet() {
 
     savedPhoto.current = form.photo_id;
     if (form.favourite !== isStarred(meal.food_name)) toggleStar(meal);
+    tapFeedback();
     close();
   }
 
@@ -208,14 +210,14 @@ export default function MealLogSheet() {
         {!prefilled && shortcuts.length > 0 && (
           <div className="flex flex-col gap-xs">
             <span id="meal-shortcuts-label" className="text-label-caps text-text-secondary">Recent & favourites</span>
-            <div className="flex gap-xs overflow-x-auto pb-1" role="group" aria-labelledby="meal-shortcuts-label">
+            <div className="flex gap-xs overflow-x-auto pb-1 snap-x snap-mandatory overscroll-x-contain no-scrollbar" role="group" aria-labelledby="meal-shortcuts-label">
               {shortcuts.map((s) => (
                 <button
                   key={s.key}
                   type="button"
                   onClick={() => applyShortcut(s)}
                   aria-label={`Fill in ${s.food_name}, ${s.carbs} g carbs`}
-                  className="h-11 shrink-0 flex items-center gap-xs px-sm rounded-lg border border-border-subtle bg-surface-raised text-text-primary text-body-base"
+                  className="h-11 shrink-0 snap-start flex items-center gap-xs px-sm rounded-lg border border-border-subtle bg-surface-raised text-text-primary text-body-base active:scale-[0.97] transition-transform"
                 >
                   {s.starred && <span className="material-symbols-outlined icon-fill text-[18px] text-text-secondary" aria-hidden="true">star</span>}
                   <span className="max-w-[10rem] truncate">{s.food_name}</span>

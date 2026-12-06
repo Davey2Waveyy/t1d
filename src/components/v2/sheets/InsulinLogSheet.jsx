@@ -5,6 +5,7 @@ import Field, { inputCls } from '../ui/Field';
 import WhenField, { resolveWhen } from '../ui/WhenField';
 import { addInsulinDose, getInsulinDoses } from '../../../lib/dataService';
 import { useOnline } from '../../../hooks/useOnline';
+import { tapFeedback } from '../../../lib/native';
 
 const TYPES = ['bolus', 'basal', 'correction'];
 const EMPTY = { insulin_type: 'bolus', brand: '', units: '', injection_site: '', notes: '' };
@@ -75,11 +76,12 @@ export default function InsulinLogSheet() {
       return;
     }
 
+    tapFeedback();
     close();
   }
 
   const chip = (active) =>
-    `h-11 px-md rounded-lg border font-body text-body-base whitespace-nowrap ${active ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-text-secondary'}`;
+    `h-11 shrink-0 snap-start px-md rounded-lg border font-body active:scale-[0.97] transition-transform text-body-base whitespace-nowrap ${active ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-text-secondary'}`;
 
   return (
     <Sheet open onOpenChange={(open) => { if (!open) close(); }} title="Log insulin dose">
@@ -87,7 +89,7 @@ export default function InsulinLogSheet() {
         {recent.length > 0 && (
           <div className="flex flex-col gap-xs">
             <span id="recent-doses-label" className="text-label-caps text-text-secondary">Recent</span>
-            <div className="flex gap-xs overflow-x-auto" role="group" aria-labelledby="recent-doses-label">
+            <div className="flex gap-xs overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar" role="group" aria-labelledby="recent-doses-label">
               {recent.map((r) => (
                 <button
                   key={r.key}

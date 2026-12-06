@@ -59,7 +59,7 @@ export default function Glucose() {
             type="button"
             aria-pressed={range.key === item.key}
             onClick={() => handleRangeChange(item)}
-            className={`h-11 rounded-lg font-body text-body-base tabular-nums transition-colors ${
+            className={`h-11 rounded-lg font-body text-body-base tabular-nums transition active:scale-95 ${
               range.key === item.key ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
           >

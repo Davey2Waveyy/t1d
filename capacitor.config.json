@@ -5,6 +5,10 @@
   "backgroundColor": "#0F1011",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#0F1011"
+    "backgroundColor": "#0F1011",
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "Keyboard": { "resize": "native" }
   }
 }
