@@ -1,7 +1,8 @@
 import Foundation
 import FoundationModels
 
-// Asserts for ios/App/Shared/GlucoseLogic.swift. Run: scripts/ios-check-logic.sh
+// Logic check runner. Run: scripts/ios-check-logic.sh (argv[1] = foods.json path).
+// Shared/ asserts live here; each implementer owns ios/LogicCheck/<X>Checks.swift with func run<X>Checks().
 var failures = 0
 func check(_ ok: Bool, _ msg: String, line: Int = #line) { if !ok { failures += 1; print("FAIL line \(line): \(msg)") } }
 
@@ -39,6 +40,7 @@ let stale = GlucoseLogic.summarize(rs, now: now.addingTimeInterval(20 * 60))!
 check(stale.stale && stale.arrow == "" && stale.delta == nil, "stale hides arrow/delta")
 check(GlucoseLogic.summarize([], now: now) == nil, "empty")
 
+check(GlucoseLogic.trendName(forArrow: "↗") == "FortyFiveUp" && GlucoseLogic.trendName(forArrow: "?") == nil, "trendName inverse")
 check(GlucoseLogic.ago(now, now: now) == "now" && GlucoseLogic.ago(now.addingTimeInterval(-125 * 60), now: now) == "2 h 5 min", "ago")
 check(GlucoseLogic.isAuthError("SSO_AuthenticatePasswordInvalid") && GlucoseLogic.isAuthError("AccountPasswordInvalid"), "auth err")
 check(GlucoseLogic.isAuthError("InvalidArgument"), "auth err matches JS list")
@@ -63,6 +65,13 @@ if #available(macOS 26.0, *) {
     check(AICore.describe(GE.decodingFailure(ctx)).code == "failed", "decoding -> failed")
     print("AICore status on this Mac: \(AICore.status())")
 }
+
+runCoreChecks()
+runStatsChecks()
+runLogRulesChecks()
+runMealFormatChecks()
+runCoachChecks()
+runNutritionChecks()
 
 print(failures == 0 ? "logic check: all passed" : "logic check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

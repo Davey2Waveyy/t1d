@@ -2,7 +2,7 @@ import Foundation
 import Vision
 import FoundationModels
 
-// On-device AI for the BetaTraceAI plugin. No Capacitor here, so scripts/ios-check-logic.sh can compile it on macOS.
+// On-device AI (Foundation Models + Vision). Foundation-only, so scripts/ios-check-logic.sh can compile it on macOS.
 // ponytail: stateless pipe; every call builds a fresh LanguageModelSession. JS owns prompts, history and safety.
 // Ceiling: the instructions prefix is re-read each turn; keep a session per chat id if that latency hurts.
 enum AICore {
@@ -68,13 +68,6 @@ enum AICore {
             .respond(to: prompt, generating: AIInsights.self, options: GenerationOptions(temperature: 0.4, maximumResponseTokens: 300))
             .content
     }
-
-    @available(iOS 26.0, macOS 26.0, *)
-    static func estimate(instructions: String, prompt: String) async throws -> MealEstimate {
-        try await LanguageModelSession(instructions: instructions)
-            .respond(to: prompt, generating: MealEstimate.self, options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 200))
-            .content
-    }
 }
 
 @available(iOS 26.0, macOS 26.0, *)
@@ -91,20 +84,4 @@ enum AICore {
     var headline: String
     @Guide(description: "Two or three observations", .minimumCount(2), .maximumCount(3))
     var points: [AIInsightPoint]
-}
-
-@available(iOS 26.0, macOS 26.0, *)
-@Generable struct MealEstimate {
-    @Guide(description: "Short meal name with portion, e.g. 'Pepperoni pizza, 2 slices'")
-    var foodName: String
-    @Guide(description: "Total carbohydrates in grams", .range(0...300))
-    var carbs: Int
-    @Guide(description: "Protein in grams", .range(0...150))
-    var protein: Int
-    @Guide(description: "Fat in grams", .range(0...150))
-    var fat: Int
-    @Guide(description: "How sure you are", .anyOf(["low", "medium", "high"]))
-    var confidence: String
-    @Guide(description: "Any assumption, like portion size, under 80 characters")
-    var note: String
 }

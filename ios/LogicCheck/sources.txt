@@ -1,0 +1,17 @@
+# Foundation-only app sources compiled into the macOS logic check (paths relative to ios/App/).
+# One file per line, no globs. Integrator adds lines as files land. None of these may import SwiftUI or UIKit.
+Shared/GlucoseLogic.swift
+Shared/AICore.swift
+BetaTrace/Core/Models.swift
+BetaTrace/Core/Fmt.swift
+BetaTrace/Core/DeepLink.swift
+BetaTrace/Core/LegacyImport.swift
+BetaTrace/Logic/GlucoseStats.swift
+BetaTrace/Logic/LogRules.swift
+BetaTrace/Logic/MealFormat.swift
+BetaTrace/Logic/MealResponse.swift
+BetaTrace/AI/CoachPrompts.swift
+BetaTrace/AI/DataSummary.swift
+BetaTrace/Nutrition/NutritionMatcher.swift
+BetaTrace/Nutrition/FoodPicker.swift
+BetaTrace/Nutrition/MealEstimator.swift

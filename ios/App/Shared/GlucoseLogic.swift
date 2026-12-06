@@ -9,9 +9,9 @@ public struct Reading: Codable, Equatable {
     public var trend: String // Dexcom trend name, e.g. "Flat"; "" when unknown
 }
 
-public enum GlucoseUnit: String, Codable { case mmol, mgdl }
+public enum GlucoseUnit: String, Codable, Sendable { case mmol, mgdl }
 
-public enum GlucoseState: String { case low, normal, high }
+public enum GlucoseState: String, Sendable { case low, normal, high }
 
 public enum GlucoseLogic {
     public static let urgentLow: Double = 54
@@ -44,6 +44,9 @@ public enum GlucoseLogic {
     }
 
     public static func arrow(_ trend: String) -> String { arrows[trend] ?? "" }
+
+    /// Inverse of `arrow`: "↗" → "FortyFiveUp"; unknown glyph → nil.
+    public static func trendName(forArrow a: String) -> String? { arrows.first { $0.value == a }?.key }
 
     public static func format(_ mgdl: Double, _ unit: GlucoseUnit) -> String {
         unit == .mgdl ? String(Int(mgdl.rounded())) : String(format: "%.1f", mgdl / 18)
