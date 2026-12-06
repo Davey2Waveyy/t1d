@@ -6,16 +6,20 @@ struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(CoachEngine.self) private var coach
     @Environment(\.scenePhase) private var scenePhase
-    @State private var launched = false
+    @State private var launch = Launch.loading
+    @State private var migration = CapacitorMigration()
+
+    private enum Launch: Equatable { case loading, migrating, failed(String), ready }
+    private var launched: Bool { launch == .ready }
 
     var body: some View {
         @Bindable var router = router
         Group {
-            if launched {
-                tabs
-            } else {
-                // ponytail: CapacitorMigration (A) slots in here; until then launch goes straight to the tabs.
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.surfaceBase)
+            switch launch {
+            case .ready: tabs
+            case .loading: Color.surfaceBase.ignoresSafeArea()
+            case .migrating: migratingView
+            case .failed(let why): failedView(why)
             }
         }
         .tint(.ink)
@@ -26,8 +30,7 @@ struct RootView: View {
         }
         .task {
             await store.load()
-            store.reconcileWidgetLogin()   // only after migration (§3.5)
-            launched = true
+            await migrate()
         }
         .onOpenURL { url in
             guard let link = DeepLink.parse(url) else { return }
@@ -42,6 +45,65 @@ struct RootView: View {
     }
 
     private var ready: Bool { launched && store.hasSeenSafetyNotice }
+
+    /// §3.6.2. Runs unless notNeeded; on failure the user can retry or continue (the flag stays unset, so the next launch retries).
+    private func migrate() async {
+        guard CapacitorMigration.isNeeded(store) else { return finishLaunch() }
+        launch = .migrating
+        switch await migration.run(into: store) {
+        case .failed(let why): launch = .failed(why)
+        case .done, .notNeeded: finishLaunch()
+        }
+    }
+
+    private func finishLaunch() {
+        store.reconcileWidgetLogin()   // only after migration (§3.5): before it, the empty store would wipe the widget login
+        launch = .ready
+        if scenePhase == .active { store.startForegroundSync() }   // first sync now that the connection is loaded
+    }
+
+    private var migratingView: some View {
+        ZStack {
+            Color.surfaceBase.ignoresSafeArea()
+            MigrationWebView(webView: migration.webView)
+                .frame(width: 1, height: 1).opacity(0.01).allowsHitTesting(false).accessibilityHidden(true)
+            VStack(spacing: 16) {
+                ProgressView().controlSize(.large)
+                Text("Moving your logs…").font(.headline).foregroundStyle(Color.textPrimary)
+                Text("This only happens once.").font(.subheadline).foregroundStyle(Color.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func failedView(_ why: String) -> some View {
+        VStack(spacing: 24) {
+            Spacer()
+            Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Color.glucoseHigh).accessibilityHidden(true)
+            VStack(spacing: 8) {
+                Text("Couldn't move your old logs").font(.title2.bold()).foregroundStyle(Color.textPrimary).accessibilityAddTraits(.isHeader)
+                Text("They're still safe on this iPhone.").font(.body).foregroundStyle(Color.textSecondary)
+                Text(why).font(.footnote).foregroundStyle(Color.textMuted)
+            }
+            .multilineTextAlignment(.center)
+            Spacer()
+            VStack(spacing: 12) {
+                Button { Task { await migrate() } } label: {
+                    Text("Try again").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent).tint(.ink).foregroundStyle(Color.onInk)
+                Button { finishLaunch() } label: {
+                    Text("Continue without them").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.bordered).tint(.ink)
+                Text("BetaTrace will try again next time it opens. Nothing you log in the meantime is overwritten.")
+                    .font(.footnote).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.surfaceBase)
+    }
 
     private func drainPending() {
         guard ready, let url = router.pendingURL else { return }
