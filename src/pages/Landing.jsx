@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Activity, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { isNativeApp } from '../lib/native';
 import Hero from '../components/landing/Hero';
 import Features from '../components/landing/Features';
 import HowItWorks from '../components/landing/HowItWorks';
@@ -25,7 +26,7 @@ export default function Landing() {
   // Deep link the auth guard bounced here; only in-app dashboard paths, never an open redirect.
   const from = useLocation().state?.from;
   const target = typeof from === 'string' && from.startsWith('/dashboard') ? from : '/dashboard';
-  const { user, continueAsGuest, isGuest } = useAuth();
+  const { user, loading, continueAsGuest, isGuest } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -49,12 +50,17 @@ export default function Landing() {
     return () => document.body.classList.remove('overflow-hidden');
   }, [menuOpen]);
 
-  // Keep the marketing page reachable in guest mode; only signed-in accounts skip it.
+  // Keep the marketing page reachable in guest mode on the web; signed-in accounts skip it.
+  // The iOS app never shows it: it opens straight into the dashboard (as guest when nobody is signed in).
+  const native = isNativeApp();
+  const skip = Boolean(user && !isGuest) || (native && !loading);
   useEffect(() => {
-    if (user && !isGuest) navigate(target, { replace: true });
-  }, [user, isGuest, navigate, target]);
+    if (!skip) return;
+    if (native && !user) continueAsGuest();
+    navigate(target, { replace: true });
+  }, [skip, native, user, continueAsGuest, navigate, target]);
 
-  if (user && !isGuest) return null;
+  if (skip || native) return null;
 
   return (
     <div className="landing grain">

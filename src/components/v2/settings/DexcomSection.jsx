@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import Field, { inputCls } from '../ui/Field';
 import Sheet from '../ui/Sheet';
 import { useSettings } from '../../../contexts/SettingsContext';
+import { isNativeApp } from '../../../lib/native';
 import {
   DEXCOM_REGIONS,
   canRememberPassword,
@@ -121,6 +122,9 @@ function ConnectSheet({ open, onOpenChange, conn, reconnect }) {
             <span className="flex flex-col">
               <span className="font-body text-body-base text-text-primary">Stay signed in</span>
               <span className="font-body text-[13px] text-text-secondary">Your password is kept encrypted on this device only.</span>
+              {isNativeApp() && (
+                <span className="font-body text-[13px] text-text-secondary">Home Screen widgets use this login, stored in the iPhone Keychain.</span>
+              )}
             </span>
           </label>
         )}

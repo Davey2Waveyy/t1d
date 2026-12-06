@@ -82,7 +82,8 @@
   left: 0;
   right: 0;
   z-index: 100;
-  padding: 1.1rem clamp(1rem, 3vw, 2rem) 0;
+  /* iOS app (contentInset: never): clear the status bar; 0 on the web */
+  padding: calc(1.1rem + env(safe-area-inset-top, 0px)) clamp(1rem, 3vw, 2rem) 0;
   pointer-events: none;
 }
 

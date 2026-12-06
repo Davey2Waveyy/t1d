@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null, // registered in main.jsx, web only
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: false,
       workbox: {

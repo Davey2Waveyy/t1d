@@ -1,0 +1,10 @@
+{
+  "appId": "com.davidcilliers.betatrace",
+  "appName": "BetaTrace",
+  "webDir": "dist",
+  "backgroundColor": "#0F1011",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0F1011"
+  }
+}

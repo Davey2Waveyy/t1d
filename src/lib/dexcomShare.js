@@ -6,6 +6,7 @@
 // Unofficial and personal-use: Dexcom can change or block it at any time.
 
 import { canSeal, forgetKey, seal, unseal } from './secretVault'
+import { reloadWidgets, setWidgetConfig } from './native'
 
 const APP_ID = 'd89443d2-327c-4a6f-89e5-496bbb0317db' // public Share application id used by all Share clients
 export const DEXCOM_REGIONS = {
@@ -164,6 +165,8 @@ export async function connectDexcom({ accountName, password, region = 'ous', rem
     connectedAt: new Date(now).toISOString(), lastSyncAt: new Date(now).toISOString(), lastError: null,
   })
   const readings = store(raw, now)
+  // iOS app only (no-op on the web): widgets sign in themselves from the Keychain, so they get the login only if the user chose to stay signed in.
+  setWidgetConfig({ dexcom: sealedPassword ? { accountName: name, password, region } : null })
   emit({ type: 'connect', count: readings.length })
   return getDexcomConnection()
 }
@@ -207,10 +210,13 @@ export async function syncDexcom({ fetchImpl = fetch, now = Date.now() } = {}) {
     const readings = store(raw, now)
     save({ sessionId: c.sessionId, lastSyncAt: new Date(now).toISOString(), lastError: null })
     emit({ type: 'sync', count: readings.length })
+    reloadWidgets()
     return { status: 'ok', count: readings.length }
   } catch (err) {
     const code = err instanceof DexcomError ? err.code : 'Unknown'
     save({ lastError: code })
+    // Dexcom rejected the login: take it away from the widgets too, so they can't retry it into a lockout.
+    if (AUTH_ERRORS.test(code)) setWidgetConfig({ dexcom: null })
     emit({ type: 'error', error: code })
     return { status: AUTH_ERRORS.test(code) ? 'needs-login' : 'error', error: code }
   }
@@ -221,6 +227,7 @@ export function disconnectDexcom() {
   storage().removeItem(CONNECTION_KEY)
   storage().removeItem(READINGS_KEY)
   forgetKey()
+  setWidgetConfig({ dexcom: null })
   emit({ type: 'disconnect' })
 }
 

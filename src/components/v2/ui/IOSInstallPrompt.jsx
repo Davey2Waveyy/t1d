@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { isNativeApp } from '../../../lib/native';
 
 const KEY = 'iosInstallPromptShown';
 
@@ -7,7 +8,7 @@ export default function IOSInstallPrompt() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem(KEY)) return undefined;
+    if (isNativeApp() || localStorage.getItem(KEY)) return undefined; // the iOS app is already installed
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     const isStandalone = window.navigator.standalone;

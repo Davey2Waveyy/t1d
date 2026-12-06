@@ -12,9 +12,15 @@
     "remotion:studio": "remotion studio src/remotion/index.jsx",
     "remotion:still": "remotion still src/remotion/index.jsx BetaTraceAd out/betatrace-ad-frame-210.png --frame=210",
     "remotion:render": "remotion render src/remotion/index.jsx BetaTraceAd out/betatrace-ad.mp4",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ios:sync": "npm run build && npx cap sync ios",
+    "ios:open": "npx cap open ios",
+    "ios:check": "sh scripts/ios-check-logic.sh"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@remotion/google-fonts": "^4.0.451",
     "@supabase/supabase-js": "^2.101.0",
     "framer-motion": "^12.38.0",
@@ -26,6 +32,7 @@
     "recharts": "^3.8.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@eslint/js": "^9.39.4",
     "@remotion/cli": "^4.0.451",
     "@remotion/media": "^4.0.451",

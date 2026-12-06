@@ -1,5 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { isNativeApp, routeFromDeepLink, setWidgetConfig } from './lib/native';
+import { getDexcomConnection } from './lib/dexcomShare';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
@@ -45,10 +48,36 @@ function ScrollManager() {
   return null;
 }
 
+// Widget taps and Home Screen quick actions (betatrace://dashboard/...) open the route as if fresh:
+// no router state, so sheets sit over Home and ProtectedRoute keeps the link through sign-in.
+function NativeLinks() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isNativeApp()) return undefined;
+    const open = (url) => {
+      const route = routeFromDeepLink(url);
+      if (route) navigate(route);
+    };
+    // appUrlOpen alone covers cold starts too (Capacitor retains the event until this listener attaches);
+    // getLaunchUrl() would double-navigate and replay a stale link after a web view reload.
+    const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => open(url));
+    return () => { handle.then((h) => h.remove()); };
+  }, [navigate]);
+
+  // Keychain items outlive an app reinstall; localStorage doesn't. Widgets only keep a login the app still remembers.
+  useEffect(() => {
+    if (isNativeApp() && !getDexcomConnection()?.hasPassword) setWidgetConfig({ dexcom: null });
+  }, []);
+
+  return null;
+}
+
 function AppRoutes() {
   return (
     <>
       <ScrollManager />
+      <NativeLinks />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/documentation" element={<PublicPage pageKey="documentation" />} />
