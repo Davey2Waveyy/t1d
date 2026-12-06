@@ -3921,9 +3921,11 @@
    "protein": 2.0,
    "fat": 9.8,
    "aliases": [
+    "all dressed chips",
     "chips",
     "chips bag",
     "crisps",
+    "ketchup chips",
     "lays",
     "ruffles"
    ],
@@ -8120,6 +8122,96 @@
    "fat": 14.0,
    "aliases": [
     "avo toast"
+   ],
+   "vision": []
+  },
+  {
+   "id": "glucose_tab",
+   "name": "Glucose tablet (Dex4)",
+   "category": "sweet",
+   "serving": "1 tablet (4 g)",
+   "grams": 4.0,
+   "kcal": 15.0,
+   "carbs": 4.0,
+   "fiber": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "aliases": [
+    "dex4",
+    "dextrose",
+    "dextrose tablet",
+    "dextrosol",
+    "glucose tab",
+    "glucose tablet",
+    "glucose tabs"
+   ],
+   "vision": []
+  },
+  {
+   "id": "froot_loops",
+   "name": "Froot Loops",
+   "category": "cereal",
+   "serving": "1 cup (29 g)",
+   "grams": 29.0,
+   "kcal": 112.0,
+   "carbs": 26.0,
+   "fiber": 2.2,
+   "protein": 1.5,
+   "fat": 1.1,
+   "aliases": [
+    "froot loop",
+    "fruit loops"
+   ],
+   "vision": []
+  },
+  {
+   "id": "corn_dog",
+   "name": "Corn dog",
+   "category": "fastfood",
+   "serving": "1 corn dog (75 g)",
+   "grams": 75.0,
+   "kcal": 220.0,
+   "carbs": 23.0,
+   "fiber": 1.0,
+   "protein": 7.0,
+   "fat": 11.0,
+   "aliases": [
+    "corn dogs",
+    "corndog",
+    "pogo"
+   ],
+   "vision": []
+  },
+  {
+   "id": "rice_pudding",
+   "name": "Rice pudding",
+   "category": "sweet",
+   "serving": "1/2 cup (113 g)",
+   "grams": 113.0,
+   "kcal": 150.0,
+   "carbs": 25.0,
+   "fiber": 0.2,
+   "protein": 4.0,
+   "fat": 3.5,
+   "aliases": [
+    "rice puddings"
+   ],
+   "vision": []
+  },
+  {
+   "id": "smarties_ca",
+   "name": "Smarties (Canadian)",
+   "category": "sweet",
+   "serving": "1 box (40 g)",
+   "grams": 40.0,
+   "kcal": 190.0,
+   "carbs": 28.0,
+   "fiber": 0.6,
+   "protein": 2.0,
+   "fat": 8.0,
+   "aliases": [
+    "smartie",
+    "smarties"
    ],
    "vision": []
   }
