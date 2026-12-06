@@ -24,7 +24,7 @@ for f in d['foods']:
 def rng(i, lo, hi):
     if not lo <= F[i]['carbs'] <= hi: errs.append(f'ANCHOR {i}: {F[i]["carbs"]} not in {lo}-{hi}')
 rng('white_bread', 12, 16); rng('banana', 25, 29); rng('white_rice', 43, 47); rng('apple', 23, 27)
-rng('cola', 37, 41); rng('cheese_pizza', 30, 36); rng('pepperoni_pizza', 30, 36)
+rng('cola', 37, 41); rng('cheese_pizza', 30, 36); rng('pepperoni_pizza', 30, 36); rng('glucose_tab', 4, 4)
 print(f"{len(d['foods'])} foods, {len(errs)} problems")
 for e in errs: print(' -', e)
 sys.exit(1 if errs else 0)
