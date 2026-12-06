@@ -2,17 +2,21 @@ import SwiftUI
 import UIKit
 
 // Contract §3.4. The only state every screen reads.
-// ponytail: skeleton stage — state is in memory only. A wires FileStore (load/persist), Backup and LegacyImport;
-// the public API below is frozen, so screens built against it don't change when persistence lands.
+// Persistence: every stored list/value has a didSet that queues a write on one serial chain to FileStore,
+// so writes land in order and no write site (undo closures, Dexcom sync, import) can forget to persist.
 
 struct Toast: Identifiable { let id = UUID(); var message: String; var undo: (() -> Void)? = nil }
 struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 0, favourites = 0, photos = 0; var warnings: [String] = [] }
 
 @MainActor @Observable final class AppStore {
     let directory: URL
+    @ObservationIgnored let files: FileStore
+    /// Previews and -BTFixtures: nothing touches disk, load() is a no-op, migration is skipped.
+    @ObservationIgnored private(set) var isInMemory = false
 
     init(directory: URL = AppStore.defaultDirectory) {
         self.directory = directory
+        files = FileStore(dir: directory)
         hasSeenSafetyNotice = UserDefaults.standard.bool(forKey: Self.safetyKey)
     }
 
@@ -21,9 +25,11 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
     }
 
     #if DEBUG
-    /// Temp dir + PreviewData fixtures; use in every #Preview and for the -BTFixtures launch argument.
+    /// In-memory PreviewData fixtures; use in every #Preview and for the -BTFixtures launch argument.
     static func preview(empty: Bool = false) -> AppStore {
         let s = AppStore(directory: URL.temporaryDirectory.appending(path: "BetaTrace-preview-\(UUID().uuidString)"))
+        s.isInMemory = true
+        s.persistEnabled = false
         if !empty {
             let d = PreviewData.make()
             s.meals = d.meals; s.doses = d.doses; s.readings = d.readings; s.favourites = d.favourites
@@ -40,20 +46,38 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
     // Views must treat these as read-only and go through the write API below.
     var isLoaded = false                         // false → screens render .redacted skeletons
     var loadError: String?                       // e.g. "Some logs couldn't be read. A copy was kept."
-    var meals: [Meal] = []
-    var doses: [InsulinDose] = []
-    var readings: [GlucoseReading] = []          // manual + Dexcom, merged, deduped by id
-    var favourites: [FavouriteMeal] = []
-    var dexcom: DexcomConnection?
+    var meals: [Meal] = [] { didSet { persist(meals, File.meals) } }
+    var doses: [InsulinDose] = [] { didSet { persist(doses, File.doses) } }
+    var readings: [GlucoseReading] = [] {        // manual + Dexcom, merged, deduped by id
+        didSet {
+            guard persistEnabled else { return }
+            // Two files; only rewrite the one whose subset changed (the Dexcom file is ~3–4 MB).
+            let (om, od) = Self.split(oldValue), (nm, nd) = Self.split(readings)
+            if om != nm { persist(nm, File.manual) }
+            if od != nd { persist(nd, File.dexcom) }
+        }
+    }
+    var favourites: [FavouriteMeal] = [] { didSet { persist(favourites, File.favourites) } }
+    var dexcom: DexcomConnection? { didSet { if dexcom != oldValue { persistValue(dexcom, File.dexcomConnection) } } }
     var dexcomSyncing = false
     var settings = Settings() {                  // → persist + WidgetSync.push(settings) debounced 1 s
-        didSet { if settings != oldValue { pushWidgetSettings() } }
+        didSet {
+            guard settings != oldValue, persistEnabled else { return }
+            settingsStored = true
+            persistValue(settings, File.settings)
+            pushWidgetSettings()
+        }
     }
     var aiProfile = AIProfile() {                // → clamp + persist
-        didSet { if aiProfile.clamped() != aiProfile { aiProfile = aiProfile.clamped() } }
+        didSet {
+            if aiProfile.clamped() != aiProfile { aiProfile = aiProfile.clamped(); return }
+            guard aiProfile != oldValue, persistEnabled else { return }
+            aiProfileStored = true
+            persistValue(aiProfile, File.aiProfile)
+        }
     }
-    var chat: [ChatMessage] = []                 // → persist suffix(60)
-    var insightsCache: InsightsCache?            // → persist
+    var chat: [ChatMessage] = [] { didSet { if chat != oldValue { persist(Array(chat.suffix(60)), File.chat) } } }
+    var insightsCache: InsightsCache? { didSet { if insightsCache != oldValue { persistValue(insightsCache, File.insights) } } }
     var hasSeenSafetyNotice: Bool { didSet { UserDefaults.standard.set(hasSeenSafetyNotice, forKey: Self.safetyKey) } }
     var toast: Toast?                            // UndoToastOverlay shows it ~5 s, then nil
 
@@ -61,14 +85,66 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
     @ObservationIgnored var dexcomPassword: String?          // in memory only; never logged or written
     @ObservationIgnored var foregroundSyncTask: Task<Void, Never>?
     @ObservationIgnored private var widgetPushTask: Task<Void, Never>?
+    @ObservationIgnored private var persistEnabled = true    // off while load() assigns what it just read
+    @ObservationIgnored private var saveChain: Task<Void, Never>?
+    @ObservationIgnored private var settingsStored = false   // a settings file exists → legacy/backup import won't override it
+    @ObservationIgnored private var aiProfileStored = false
 
     private static let safetyKey = "hasSeenSafetyNotice"
 
-    /// Reads files; idempotent.
+    enum File {
+        static let meals = "meals.json", doses = "doses.json", manual = "readings-manual.json", dexcom = "readings-dexcom.json"
+        static let favourites = "favourites.json", settings = "settings.json", aiProfile = "ai-profile.json", chat = "chat.json"
+        static let insights = "insights.json", dexcomConnection = "dexcom.json"
+    }
+
+    /// Reads files; idempotent (re-reading after pending writes land gives the same state; migration verifies with it).
     func load() async {
-        // ponytail: in-memory skeleton; A replaces with FileStore reads (quarantine on decode errors, §3.4).
+        guard !isInMemory else { isLoaded = true; return }
+        await flush()
+        let f = files
+        loadError = nil
+        persistEnabled = false
+        do {
+            meals = try await f.read(File.meals, as: Meal.self).sorted { $0.loggedAt > $1.loggedAt }
+            doses = try await f.read(File.doses, as: InsulinDose.self).sorted { $0.loggedAt > $1.loggedAt }
+            let manual = try await f.read(File.manual, as: GlucoseReading.self)
+            let dex = try await f.read(File.dexcom, as: GlucoseReading.self)
+            var seen = Set<String>()
+            readings = (manual + dex).filter { seen.insert($0.id).inserted }.sorted { $0.recordedAt > $1.recordedAt }
+            favourites = try await f.read(File.favourites, as: FavouriteMeal.self)
+            dexcom = try await f.readValue(File.dexcomConnection, as: DexcomConnection.self)
+            if let s = try await f.readValue(File.settings, as: Settings.self) { settings = s; settingsStored = true }
+            if let p = try await f.readValue(File.aiProfile, as: AIProfile.self) { aiProfile = p; aiProfileStored = true }
+            chat = try await f.read(File.chat, as: ChatMessage.self)
+            insightsCache = try await f.readValue(File.insights, as: InsightsCache.self)
+        } catch {
+            loadError = "Some logs couldn't be read. A copy was kept."   // unreadable file (I/O); nothing is overwritten until a change
+        }
+        persistEnabled = true
+        let problems = await f.takeProblems()
+        if !problems.isEmpty {
+            loadError = "Some logs couldn't be read. A copy was kept."
+            // The bad bytes are in quarantine/ now; rewrite each live file from what decoded so the error doesn't repeat every launch.
+            let (manual, dex) = Self.split(readings)
+            for name in problems {
+                switch name {
+                case File.meals: persist(meals, name)
+                case File.doses: persist(doses, name)
+                case File.manual: persist(manual, name)
+                case File.dexcom: persist(dex, name)
+                case File.favourites: persist(favourites, name)
+                case File.chat: persist(chat, name)
+                default: break   // single values: the next change rewrites them; defaults are in use meanwhile
+                }
+            }
+        }
+        if loadError == nil && directory == Self.defaultDirectory { sweepPhotos() }
         isLoaded = true
     }
+
+    /// Waits until every queued write has landed.
+    func flush() async { await saveChain?.value }
 
     // MARK: Writes. Insert-or-replace by id, validate, persist, toast with Undo.
 
@@ -115,8 +191,8 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
     }
 
     /// Dexcom readings: no-op. Toast "Meal deleted" + Undo.
+    /// Photo files are kept while undo is possible; the next launch's sweep removes unreferenced ones.
     func delete(_ ref: EntryRef) {
-        // ponytail: photo files are never deleted here (undo may restore the meal); A adds unreferenced-photo cleanup.
         switch ref {
         case .meal(let id):
             guard let m = meal(id) else { return }
@@ -219,28 +295,24 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
         PhotoStore.delete(photoId)
     }
 
-    // MARK: Migration and backup (A; D's DataSection calls the backup ones)
+    // MARK: Migration and backup (A; D's DataSection calls the backup ones in Core/Backup.swift)
 
     /// Insert-only by id; never replaces; returns counts.
+    /// Settings / coach profile apply only when none were ever saved natively; chat and insights only when empty.
+    /// The Dexcom connection is restored separately (CapacitorMigration step 6, or Backup for a dump file).
     func importLegacy(_ data: LegacyData) throws -> ImportReport {
         var r = ImportReport(warnings: data.warnings)
         r.meals = insertNew(&meals, data.meals) { $0.loggedAt > $1.loggedAt }
         r.doses = insertNew(&doses, data.doses) { $0.loggedAt > $1.loggedAt }
         r.readings = insertNew(&readings, data.manualReadings + data.dexcomReadings) { $0.recordedAt > $1.recordedAt }
-        for f in data.favourites where !favourites.contains(where: { $0.id == f.id }) { favourites.append(f); r.favourites += 1 }
+        var favs = favourites
+        for f in data.favourites where !favs.contains(where: { $0.id == f.id }) { favs.append(f); r.favourites += 1 }
+        if r.favourites > 0 { favourites = favs }
+        if let s = data.settings, !settingsStored { settings = s; settingsStored = true }
+        if let p = data.aiProfile, !aiProfileStored { aiProfile = p; aiProfileStored = true }
+        if chat.isEmpty, !data.chat.isEmpty { chat = data.chat }
+        if insightsCache == nil, let i = data.insights { insightsCache = i }
         return r
-    }
-
-    /// Temp file "BetaTrace-<yyyy-MM-dd>.betatrace.json".
-    func exportBackup() throws -> URL {
-        // ponytail: skeleton; A implements in Core/Backup.swift (§3.6.5).
-        throw ValidationError(message: "Export isn't available yet.")
-    }
-
-    /// Native export OR legacy Safari dump; insert-only.
-    func importBackup(_ url: URL) throws -> ImportReport {
-        // ponytail: skeleton; A implements in Core/Backup.swift (§3.6.5).
-        throw ValidationError(message: "Import isn't available yet.")
     }
 
     // MARK: Helpers
@@ -249,24 +321,29 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
     private func fold(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
 
     private func upsert<T: Identifiable>(_ list: inout [T], _ item: T, by order: (T, T) -> Bool) where T.ID == String {
-        list.removeAll { $0.id == item.id }
-        list.append(item)
-        list.sort(by: order)
+        var l = list   // one assignment → one write
+        l.removeAll { $0.id == item.id }
+        l.append(item)
+        l.sort(by: order)
+        list = l
     }
 
+    /// Insert-only by id (also dedupes within `items`); never replaces. One assignment → one write.
     private func insertNew<T: Identifiable>(_ list: inout [T], _ items: [T], by order: (T, T) -> Bool) -> Int where T.ID == String {
-        let have = Set(list.map(\.id))
-        let new = items.filter { !have.contains($0.id) }
-        list.append(contentsOf: new)
-        list.sort(by: order)
+        var have = Set(list.map(\.id))
+        let new = items.filter { have.insert($0.id).inserted }
+        guard !new.isEmpty else { return 0 }
+        list = (list + new).sorted(by: order)
         return new.count
     }
 
     private func restore(_ m: Meal) { upsert(&meals, m) { $0.loggedAt > $1.loggedAt } }
 
     private func setFavourite(_ on: Bool, meal m: Meal) {
-        favourites.removeAll { $0.id == key(m.foodName) }
-        if on { favourites.insert(FavouriteMeal(m), at: 0) }
+        var f = favourites
+        f.removeAll { $0.id == key(m.foodName) }
+        if on { f.insert(FavouriteMeal(m), at: 0) }
+        favourites = f
     }
 
     private func pushWidgetSettings() {
@@ -276,6 +353,44 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             WidgetSync.push(s)
+        }
+    }
+
+    // MARK: Persistence
+
+    private func persist<T: Encodable & Sendable>(_ items: [T], _ name: String) {
+        guard persistEnabled else { return }
+        enqueue { try await $0.write(items, name) }
+    }
+
+    private func persistValue<T: Encodable & Sendable>(_ value: T?, _ name: String) {
+        guard persistEnabled else { return }
+        enqueue { try await $0.writeValue(value, name) }
+    }
+
+    /// One serial chain: each write waits for the previous one, so an older snapshot can never land after a newer one.
+    private func enqueue(_ op: @escaping @Sendable (FileStore) async throws -> Void) {
+        let prev = saveChain, f = files
+        saveChain = Task { [weak self] in
+            await prev?.value
+            do { try await op(f) } catch {
+                self?.toast = Toast(message: "Couldn't save to this iPhone. Check free storage.")
+            }
+        }
+    }
+
+    private static func split(_ rs: [GlucoseReading]) -> ([GlucoseReading], [GlucoseReading]) {
+        (rs.filter { $0.source == .manual }, rs.filter { $0.source == .dexcom })
+    }
+
+    /// Photo files no meal or favourite references (deleted meals, cancelled sheets). Runs at load, when no undo can be pending.
+    /// ponytail: skipped whenever any file failed to decode, so a quarantined meals.json can't orphan every photo.
+    private func sweepPhotos() {
+        let used = Set(meals.compactMap(\.photoId) + favourites.compactMap(\.photoId))
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: PhotoStore.directory.path)) ?? []
+        for n in names where n.hasSuffix(".jpg") {
+            let id = String(n.dropLast(4))
+            if !used.contains(id) { PhotoStore.delete(id) }
         }
     }
 }
