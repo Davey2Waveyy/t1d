@@ -32,6 +32,7 @@ export default defineConfig({
     include: [
       'src/test/**/*.test.js',
       'src/hooks/**/*.test.js',
+      'src/lib/ai*.test.js',
       'src/components/**/*.test.jsx',
     ],
     passWithNoTests: true,

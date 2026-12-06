@@ -381,9 +381,11 @@ input[type='number']::-webkit-inner-spin-button {
 html.native, html.native body { overscroll-behavior: none; overflow-x: clip; } /* clip, not hidden: hidden on both makes body a scroll container and breaks position: sticky */
 html.native, html.native body, html.native .loading-screen { background: var(--surface-base); }
 html.native body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-html.native :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) {
+html.native :is(input, textarea, select, [contenteditable]:not([contenteditable="false"]), .selectable) {
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
 }
+/* iOS zooms the page into any field under 16px on focus (and leaves it zoomed); inputCls fields are 15px. */
+html.native :is(input, textarea, select).text-body-base { font-size: 16px; }
 html.native img { -webkit-user-drag: none; }
 html.native main { overscroll-behavior-x: none; }
 * { -webkit-tap-highlight-color: transparent; }

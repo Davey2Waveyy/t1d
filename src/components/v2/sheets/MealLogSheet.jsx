@@ -6,9 +6,11 @@ import WhenField, { resolveWhen } from '../ui/WhenField';
 import MealPhoto from '../ui/MealPhoto';
 import { addMeal, getMeals } from '../../../lib/dataService';
 import { getMealShortcuts, isStarred, toggleStar } from '../../../lib/mealLibrary';
-import { savePhoto, deletePhoto } from '../../../lib/mealPhotos';
+import { savePhoto, deletePhoto, getPhotoBlob } from '../../../lib/mealPhotos';
 import { useOnline } from '../../../hooks/useOnline';
 import { tapFeedback } from '../../../lib/native';
+import { useAiStatus } from '../../../hooks/useAi';
+import { aiEstimateMeal, aiFoodLabels, blobToBase64, buildEstimatePrompt } from '../../../lib/ai';
 
 const TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const fieldCls = inputCls.replace('font-mono', 'font-body');
@@ -78,6 +80,12 @@ export default function MealLogSheet() {
   const savedPhoto = useRef(null);
   const online = useOnline();
   const prefilled = Boolean(state?.prefill);
+  const { ready: aiReady } = useAiStatus();
+  // { state: 'running' | 'done' | 'none' | 'error', result? }; null when idle
+  const [estimate, setEstimate] = useState(null);
+  const [carbsEstimated, setCarbsEstimated] = useState(false);
+  const formRef = useRef(form);
+  formRef.current = form;
 
   // Photos are stored as soon as they're picked; any this sheet took but didn't save go when it closes.
   useEffect(() => () => {
@@ -117,9 +125,41 @@ export default function MealLogSheet() {
     }
     ownPhotos.current.add(id);
     setForm((f) => ({ ...f, photo_id: id, photo_path: null }));
+    setEstimate(null);
+    if (photoFirst && aiReady) runEstimate(id);
+  }
+
+  // Photo -> Vision labels -> on-device estimate. Fills nothing until the user taps "Use estimate".
+  async function runEstimate(photoId = form.photo_id) {
+    setEstimate({ state: 'running' });
+    try {
+      const blob = await getPhotoBlob(photoId);
+      if (!blob) throw new Error('no photo');
+      const id = crypto.randomUUID();
+      const labels = await aiFoodLabels({ id, imageBase64: await blobToBase64(blob) });
+      const result = await aiEstimateMeal({ id, prompt: buildEstimatePrompt(labels, formRef.current.food_name) });
+      const empty = result.foodName === 'Unknown' || (!result.carbs && !result.protein && !result.fat);
+      if (formRef.current.photo_id !== photoId) return; // photo removed or replaced meanwhile
+      setEstimate(empty ? { state: 'none' } : { state: 'done', result });
+    } catch {
+      if (formRef.current.photo_id === photoId) setEstimate({ state: 'error' });
+    }
+  }
+
+  function applyEstimate() {
+    const r = estimate.result;
+    setForm((f) => ({
+      ...f,
+      food_name: f.food_name.trim() ? f.food_name : r.foodName,
+      carbs: String(r.carbs),
+      notes: [f.notes.split('\n').filter((l) => !/^\s*AI estimate:/i.test(l)).join('\n').trimEnd(), `AI estimate: ${r.protein} g protein, ${r.fat} g fat`].filter(Boolean).join('\n'),
+    }));
+    setCarbsEstimated(true);
+    setEstimate(null);
   }
 
   function removePhoto() {
+    setEstimate(null);
     if (ownPhotos.current.has(form.photo_id)) deletePhoto(form.photo_id);
     setForm((f) => ({ ...f, photo_id: null, photo_path: null }));
   }
@@ -172,11 +212,17 @@ export default function MealLogSheet() {
         onChange={pickPhoto}
       />
       {form.photo_id || form.photo_path ? (
-        <div className="flex items-center gap-sm">
+        <div className="flex flex-wrap items-center gap-sm">
           <MealPhoto photoId={form.photo_id} photoPath={form.photo_path} size={photoFirst ? 96 : 64} alt={photoAlt} />
           <button type="button" onClick={removePhoto} className="h-11 px-md rounded-lg border border-border-subtle text-text-secondary">
             Remove photo
           </button>
+          {aiReady && form.photo_id && (
+            <button type="button" onClick={() => runEstimate()} disabled={estimate?.state === 'running'} className="h-11 px-md flex items-center gap-xs rounded-lg border border-border-subtle text-text-secondary disabled:opacity-50">
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
+              Estimate from photo
+            </button>
+          )}
         </div>
       ) : photoFirst ? (
         <button
@@ -198,6 +244,41 @@ export default function MealLogSheet() {
           <span className="material-symbols-outlined" aria-hidden="true">photo_camera</span>
           {photoBusy ? 'Adding photo...' : 'Add photo'}
         </button>
+      )}
+      {estimate?.state === 'running' && (
+        <>
+          <div className="skeleton h-44 rounded-lg" aria-hidden="true" />
+          <span className="sr-only" aria-live="polite">Estimating…</span>
+        </>
+      )}
+      {(estimate?.state === 'none' || estimate?.state === 'error') && (
+        <p role="status" className="flex items-start gap-xs text-body-base text-text-secondary">
+          <span className="material-symbols-outlined text-[20px] text-glucose-high" aria-hidden="true">info</span>
+          {estimate.state === 'none' ? 'Couldn’t recognise food in this photo. Enter it manually.' : 'Couldn’t estimate this photo. Enter it manually.'}
+        </p>
+      )}
+      {estimate?.state === 'done' && (
+        <section aria-label="Photo estimate" className="flex flex-col gap-sm rounded-lg border border-border-subtle bg-surface-raised p-sm">
+          <div className="flex items-start justify-between gap-sm">
+            <p className="min-w-0 flex-1 font-semibold text-text-primary">{estimate.result.foodName}</p>
+            <span className={`shrink-0 rounded-full border border-border-subtle px-2 py-0.5 text-[13px] ${estimate.result.confidence === 'low' ? 'text-glucose-high' : 'text-text-secondary'}`}>
+              {{ low: 'Low', medium: 'Medium', high: 'High' }[estimate.result.confidence] ?? 'Low'} confidence
+            </span>
+          </div>
+          <dl className="grid grid-cols-3 gap-xs">
+            {[['Carbs', estimate.result.carbs], ['Protein', estimate.result.protein], ['Fat', estimate.result.fat]].map(([label, v]) => (
+              <div key={label} className="flex flex-col">
+                <dt className="text-[13px] text-text-secondary">{label}</dt>
+                <dd className="text-[18px] font-semibold tabular-nums text-text-primary">{v}<span className="ml-0.5 text-[13px] font-normal text-text-muted">g</span></dd>
+              </div>
+            ))}
+          </dl>
+          {estimate.result.note && <p className="text-[13px] text-text-secondary">{estimate.result.note}</p>}
+          <div className="grid grid-cols-2 gap-xs">
+            <button type="button" onClick={applyEstimate} className="h-11 rounded-lg bg-primary text-on-primary font-semibold">Use estimate</button>
+            <button type="button" onClick={() => setEstimate(null)} className="h-11 rounded-lg border border-border-strong bg-surface-overlay text-text-primary font-medium">Dismiss</button>
+          </div>
+        </section>
       )}
     </div>
   );
@@ -238,10 +319,17 @@ export default function MealLogSheet() {
             min="0"
             max="500"
             value={form.carbs}
-            onChange={set('carbs')}
+            onChange={(e) => { setCarbsEstimated(false); set('carbs')(e); }}
+            aria-describedby={carbsEstimated ? 'carbs-estimated' : undefined}
             className={`${fieldCls} h-14 text-[28px] tabular-nums`}
           />
         </Field>
+        {carbsEstimated && (
+          <p id="carbs-estimated" className="-mt-sm flex items-center gap-xs text-[13px] text-glucose-high">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+            Estimated, check before saving
+          </p>
+        )}
 
         <div className="flex flex-col gap-xs">
           <span id="meal-type-label" className="text-label-caps text-text-secondary">Type</span>

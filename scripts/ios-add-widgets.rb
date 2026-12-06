@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # Idempotently wires the native pieces into ios/App/App.xcodeproj (safe to re-run after `npx cap add ios`):
-#   - App target: BetaTraceNativePlugin, BridgeViewController, Shared/WidgetConfigStore, entitlements, team, iOS 17
+#   - App target: BetaTraceNativePlugin, BetaTraceAIPlugin, BridgeViewController, Shared/WidgetConfigStore,
+#     Shared/AICore (App only), weak-linked FoundationModels, entitlements, team, iOS 17
 #   - BetaTraceWidgets WidgetKit extension target, embedded via "Embed Foundation Extensions"
 # Usage: ruby scripts/ios-add-widgets.rb   (needs the xcodeproj gem; falls back to CocoaPods' bundled copy)
 begin
@@ -36,9 +37,10 @@ shared_group = group_for(project, 'Shared')
 widget_group = group_for(project, WIDGET)
 
 # --- App target ---
-%w[BetaTraceNativePlugin.swift BridgeViewController.swift].each { |f| add_source(app, file_ref(app_group, f)) }
+%w[BetaTraceNativePlugin.swift BetaTraceAIPlugin.swift BridgeViewController.swift].each { |f| add_source(app, file_ref(app_group, f)) }
 store = file_ref(shared_group, 'WidgetConfigStore.swift')
 add_source(app, store)
+add_source(app, file_ref(shared_group, 'AICore.swift')) # App only; the widget doesn't need the model
 file_ref(app_group, 'App.entitlements')
 
 project.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = IOS }
@@ -49,6 +51,11 @@ app.build_configurations.each do |c|
   s['CODE_SIGN_STYLE'] = 'Automatic'
   s['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements'
   s['TARGETED_DEVICE_FAMILY'] = '1,2'
+  # FoundationModels is iOS 26+; weak-link so the iOS 17 deployment target still launches on 17–25.
+  flags = Array(s['OTHER_LDFLAGS'] || '$(inherited)')
+  flags.unshift('$(inherited)') unless flags.include?('$(inherited)')
+  flags += ['-weak_framework', 'FoundationModels'] unless flags.each_cons(2).include?(['-weak_framework', 'FoundationModels'])
+  s['OTHER_LDFLAGS'] = flags
 end
 
 # --- Widget extension target ---

@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 
 // Asserts for ios/App/Shared/GlucoseLogic.swift. Run: scripts/ios-check-logic.sh
 var failures = 0
@@ -42,6 +43,26 @@ check(GlucoseLogic.ago(now, now: now) == "now" && GlucoseLogic.ago(now.addingTim
 check(GlucoseLogic.isAuthError("SSO_AuthenticatePasswordInvalid") && GlucoseLogic.isAuthError("AccountPasswordInvalid"), "auth err")
 check(GlucoseLogic.isAuthError("InvalidArgument"), "auth err matches JS list")
 check(!GlucoseLogic.isAuthError("SessionNotValid") && GlucoseLogic.isSessionError("SessionIdNotFound"), "session err")
+
+// AICore (ios/App/Shared/AICore.swift): label filtering + error -> contract code mapping
+let labels = AICore.topLabels([("plate", 0.3), ("pizza", 0.82), ("table", 0.05), ("cheese", 0.41), ("x", 0.1)]
+    + (0..<10).map { ("f\($0)", 0.2) })
+check(labels.count == 8 && labels[0].0 == "pizza" && labels[1].0 == "cheese", "labels top 8 desc")
+check(!labels.contains { $0.0 == "table" || $0.0 == "x" }, "labels drop < 0.1 and keep order cut")
+check(AICore.topLabels([("x", 0.1)]).count == 1, "confidence 0.1 kept")
+check(AICore.describe(CancellationError()).code == "cancelled", "cancel code")
+check(AICore.describe(URLError(.timedOut)).code == "failed", "other -> failed")
+if #available(macOS 26.0, *) {
+    typealias GE = LanguageModelSession.GenerationError
+    let ctx = GE.Context(debugDescription: "t")
+    check(AICore.describe(GE.exceededContextWindowSize(ctx)).code == "contextFull", "contextFull")
+    check(AICore.describe(GE.guardrailViolation(ctx)).code == "guardrail", "guardrail")
+    check(AICore.describe(GE.assetsUnavailable(ctx)) == ("unavailable", "modelNotReady"), "assets")
+    check(AICore.describe(GE.unsupportedLanguageOrLocale(ctx)) == ("unavailable", "unsupportedLanguage"), "locale")
+    check(AICore.describe(GE.rateLimited(ctx)).code == "busy" && AICore.describe(GE.concurrentRequests(ctx)).code == "busy", "busy")
+    check(AICore.describe(GE.decodingFailure(ctx)).code == "failed", "decoding -> failed")
+    print("AICore status on this Mac: \(AICore.status())")
+}
 
 print(failures == 0 ? "logic check: all passed" : "logic check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

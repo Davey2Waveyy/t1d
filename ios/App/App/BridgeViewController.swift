@@ -6,6 +6,7 @@ class BridgeViewController: CAPBridgeViewController {
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(BetaTraceNativePlugin())
+        bridge?.registerPluginInstance(BetaTraceAIPlugin())
 
         // The app scrolls inside <main>; the outer web view should never pan sideways (keyboard
         // show/hide or a stray transform can otherwise nudge it). Vertical stays as Capacitor set it.

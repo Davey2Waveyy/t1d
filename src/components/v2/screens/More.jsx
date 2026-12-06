@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResetDemoDataSheet from '../sheets/ResetDemoDataSheet';
 import { useAuth } from '../../../contexts/AuthContext';
+import { aiNative, coachNameOf, loadProfile } from '../../../lib/ai';
 
 const live = [
   { to: 'insulin', icon: 'vaccines', label: 'Insulin', description: 'History' },
@@ -11,6 +12,9 @@ const live = [
 export default function More() {
   const { isGuest } = useAuth();
   const [resetOpen, setResetOpen] = useState(false);
+  const tools = aiNative()
+    ? [{ to: '/dashboard/coach', icon: 'auto_awesome', label: coachNameOf(loadProfile()), description: 'Your on-device coach' }, ...live]
+    : live;
 
   return (
     <div className="flex flex-col gap-lg">
@@ -22,14 +26,14 @@ export default function More() {
       <section className="flex flex-col gap-sm">
         <h2 className="text-label-caps text-text-secondary">Tools</h2>
         <div className="flex flex-col gap-2">
-          {live.map((item) => (
+          {tools.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               className="flex items-center gap-md p-md bg-surface-overlay border border-border-subtle rounded-lg active:scale-[0.97] transition-transform"
             >
               <div className="w-10 h-10 rounded-full bg-primary/15 text-primary flex items-center justify-center">
-                <span className="material-symbols-outlined">{item.icon}</span>
+                <span className="material-symbols-outlined" aria-hidden="true">{item.icon}</span>
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-body text-body-base text-text-primary truncate">{item.label}</div>

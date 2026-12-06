@@ -14,6 +14,7 @@ import Meals from '../components/v2/screens/Meals';
 import More from '../components/v2/screens/More';
 import MoreInsulin from '../components/v2/screens/MoreInsulin';
 import MoreSettings from '../components/v2/screens/MoreSettings';
+import Coach from '../components/v2/screens/Coach';
 import GlucoseLogSheet from '../components/v2/sheets/GlucoseLogSheet';
 import MealLogSheet from '../components/v2/sheets/MealLogSheet';
 import InsulinLogSheet from '../components/v2/sheets/InsulinLogSheet';
@@ -100,6 +101,7 @@ export default function Dashboard() {
               <Route path="more" element={<More />} />
               <Route path="more/insulin" element={<MoreInsulin />} />
               <Route path="more/settings" element={<MoreSettings />} />
+              <Route path="coach" element={<Coach />} />
               {/* Sheet URLs render Home underneath when hit directly */}
               <Route path="glucose/log" element={<Home />} />
               <Route path="meals/log" element={<Home />} />

@@ -8,6 +8,8 @@ import StepperInput from '../ui/StepperInput';
 import BackLink from '../ui/BackLink';
 import ScreenSkeleton from '../ui/Skeleton';
 import DexcomSection from '../settings/DexcomSection';
+import AiCoachSection from '../settings/AiCoachSection';
+import { aiNative } from '../../../lib/ai';
 
 const DEFAULT_FORM = {
   timezone: 'America/New_York',
@@ -134,6 +136,7 @@ export default function MoreSettings() {
       </div>
 
     <DexcomSection />
+    {aiNative() && <AiCoachSection />}
     <form onSubmit={save} className="flex flex-col gap-md">
       {status && (
         <p className={`rounded-lg border px-md py-sm text-body-base ${status === 'Saved.' ? 'border-primary/20 bg-primary/10 text-primary' : 'border-glucose-low/20 bg-glucose-low/10 text-glucose-low'}`}>{status}</p>

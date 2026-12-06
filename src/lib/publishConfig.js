@@ -12,10 +12,8 @@ export const DEFAULT_SETTINGS = {
   isf: '',
 };
 
-export const DEFAULT_SESSION_SETTINGS = {
-  enableAiInsights: false,
-  geminiApiKey: '',
-};
+// Session-only (never persisted) settings. None today; the old Gemini keys are gone (AI runs on-device).
+export const DEFAULT_SESSION_SETTINGS = {};
 
 const ALLOWED_SETTING_KEYS = new Set(Object.keys(DEFAULT_SETTINGS));
 const ALLOWED_SESSION_SETTING_KEYS = new Set(Object.keys(DEFAULT_SESSION_SETTINGS));
@@ -45,11 +43,6 @@ export function sanitizeSessionSettings(value) {
 
   for (const [key, entryValue] of Object.entries(value)) {
     if (!ALLOWED_SESSION_SETTING_KEYS.has(key)) {
-      continue;
-    }
-
-    if (key === 'enableAiInsights') {
-      safeSessionSettings[key] = Boolean(entryValue);
       continue;
     }
 
