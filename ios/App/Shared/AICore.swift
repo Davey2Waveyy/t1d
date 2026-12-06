@@ -3,10 +3,10 @@ import Vision
 import FoundationModels
 
 // On-device AI (Foundation Models + Vision). Foundation-only, so scripts/ios-check-logic.sh can compile it on macOS.
-// ponytail: stateless pipe; every call builds a fresh LanguageModelSession. JS owns prompts, history and safety.
-// Ceiling: the instructions prefix is re-read each turn; keep a session per chat id if that latency hurts.
+// ponytail: stateless pipe; every call builds a fresh LanguageModelSession. CoachEngine owns prompts, history and safety.
+// Ceiling: the instructions prefix is re-read each turn; keep a session per chat if that latency hurts.
 enum AICore {
-    /// One of the contract's Status values ('web' is added by JS).
+    /// An AIAvailability raw value.
     static func status() -> String {
         guard #available(iOS 26.0, macOS 26.0, *) else { return "osTooOld" }
         let model = SystemLanguageModel.default
@@ -15,11 +15,11 @@ enum AICore {
         case .unavailable(.deviceNotEligible): return "deviceNotEligible"
         case .unavailable(.appleIntelligenceNotEnabled): return "appleIntelligenceNotEnabled"
         case .unavailable(.modelNotReady): return "modelNotReady"
-        @unknown default: return "modelNotReady" // future reason: treat as transient, JS re-checks
+        @unknown default: return "modelNotReady" // future reason: treat as transient; re-checked on foreground
         }
     }
 
-    /// Maps an error to the contract's (code, message) for call.reject(message, code).
+    /// Maps an error to a CoachError code (plus a detail message).
     static func describe(_ error: Error) -> (code: String, message: String) {
         if error is CancellationError { return ("cancelled", "cancelled") }
         if #available(iOS 26.0, macOS 26.0, *), let e = error as? LanguageModelSession.GenerationError {
