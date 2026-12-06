@@ -71,6 +71,7 @@
 		EB53875F34BC045C4D0E9ABC /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9330E6176224B46A41C8594D /* AppStore.swift */; };
 		EC6EF8DB0A8D8B728E24D41E /* MealFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00DDE14467C242D0BE8BC5BA /* MealFormat.swift */; };
 		F1876A78955759EBEC426782 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA4721D53CB90BDD6F10C10 /* Theme.swift */; };
+		F6B076D7DC4E5E004E714B15 /* LogFormParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81D570EF68DCE8DDF2FF7CD9 /* LogFormParts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -137,6 +138,7 @@
 		7C78D29AAC5F99C160ECBF5F /* GlucoseLogSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseLogSheet.swift; sourceTree = "<group>"; };
 		7FA4721D53CB90BDD6F10C10 /* Theme.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		81A29235A1C8000244D2B38A /* AICore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AICore.swift; sourceTree = "<group>"; };
+		81D570EF68DCE8DDF2FF7CD9 /* LogFormParts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogFormParts.swift; sourceTree = "<group>"; };
 		81DE2CF64B1FB3645A2F98DA /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		8793F3772BE62CF070AB6641 /* BetaTraceWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BetaTraceWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9330E6176224B46A41C8594D /* AppStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 				D6E64C5178EED0D6BBBA35BB /* MealLogSheet.swift */,
 				9F85C2BB8D0CAC8A71AFF297 /* MealPhotoField.swift */,
 				A45DC55A0DE205A93626794F /* WhenField.swift */,
+				81D570EF68DCE8DDF2FF7CD9 /* LogFormParts.swift */,
 			);
 			name = Log;
 			path = Log;
@@ -602,6 +605,7 @@
 				1177C07F3F4DD7D3DA941B7E /* Backup.swift in Sources */,
 				230FFFB33BE65FFC79B28A3C /* CapacitorMigration.swift in Sources */,
 				905F639366DF3C9879D5F480 /* FileStore.swift in Sources */,
+				F6B076D7DC4E5E004E714B15 /* LogFormParts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
