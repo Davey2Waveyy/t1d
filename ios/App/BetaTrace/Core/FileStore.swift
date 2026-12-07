@@ -83,7 +83,7 @@ enum JSONCoding {
         let e = JSONEncoder()
         e.dateEncodingStrategy = .custom { d, enc in
             var c = enc.singleValueContainer()
-            try c.encode(Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(d))
+            try c.encode(ISODate.format(d))
         }
         return e
     }()

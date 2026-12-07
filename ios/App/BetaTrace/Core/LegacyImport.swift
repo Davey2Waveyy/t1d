@@ -22,6 +22,14 @@ enum ISODate {
         (try? Date(s, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
             ?? (try? Date(s, strategy: Date.ISO8601FormatStyle()))
     }
+
+    /// ISO 8601 rounded to the nearest millisecond. The fractional-seconds formatter truncates, so a parsed
+    /// "…33.004Z" (held as …33.00399…) would be written back as "…33.003Z" and drift on every round trip.
+    static func format(_ d: Date) -> String {
+        let ms = (d.timeIntervalSince1970 * 1000).rounded()
+        let whole = Date(timeIntervalSince1970: (ms / 1000).rounded(.down))
+        return String(Date.ISO8601FormatStyle().format(whole).dropLast()) + String(format: ".%03dZ", Int(ms.truncatingRemainder(dividingBy: 1000)))
+    }
 }
 
 enum LegacyImport {

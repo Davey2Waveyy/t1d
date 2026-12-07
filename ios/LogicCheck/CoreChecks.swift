@@ -117,6 +117,9 @@ private func legacyChecks() {
     check(d.dexcom == LegacyDexcom(account: "dav", region: "ous", connectedAt: ISODate.parse("2026-12-06T04:43:45.503Z")!, hadRememberedPassword: true), "dexcom connection")
     check(!String(describing: d).contains(secret), "password never appears in LegacyData")
     check(d.safetyNoticeSeen, "notice seen")
+    for s in ["2026-12-07T15:33:33.004Z", "2026-12-06T16:50:52.999Z", "2026-12-06T16:50:52.000Z"] {
+        check(ISODate.format(ISODate.parse(s)!) == s, "date round-trips to the same millisecond: \(s)")
+    }
     check(d.warnings.contains { $0.contains("betatrace_demo_whatever") } == false, "unknown keys ignored")
 
     // Malformed JSON in one key → warning, others still import.
