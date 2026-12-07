@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var chipTick = 0
 
     init() {}
@@ -98,7 +99,8 @@ struct HomeView: View {
         let tir = day.isEmpty ? nil : GlucoseStats.timeInRange(day, low: store.settings.low, high: store.settings.high).inRange
         return VStack(alignment: .leading, spacing: 8) {
             SectionHeader("Today")
-            HStack(spacing: 10) {
+            let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            layout {
                 stat("In range", tir.map { "\($0)%" } ?? "—", caption: "24 h", symbol: "target", tint: .glucoseNormal,
                      a11y: tir.map { "In range, last 24 hours, \($0) percent" } ?? "In range, last 24 hours, no glucose data")
                 stat("Carbs", Fmt.grams(t.carbs), caption: "since midnight", symbol: "fork.knife", tint: .carbs,

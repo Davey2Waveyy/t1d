@@ -96,6 +96,7 @@ enum MigrationResult { case notNeeded, done(ImportReport), failed(String) }
         case "localStorage":
             let dict = (m["data"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
             ls = dict
+            guard !dict.isEmpty else { return }   // an empty read must not replace a good raw copy from an earlier run
             do { try writeRaw(dict) } catch { problem = "Couldn't keep a copy of your old logs. Check free storage." }
         case "photo":
             guard let id = m["id"] as? String, let jpeg = (m["b64"] as? String).flatMap({ Data(base64Encoded: $0) }) else {

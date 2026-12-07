@@ -65,6 +65,7 @@ struct GlucoseHeroCard: View {
             HStack(spacing: 8) {
                 Label(status.word, systemImage: status.state.symbol)
                     .font(.subheadline.weight(.semibold)).foregroundStyle(status.state.color)
+                    .lineLimit(1).fixedSize()
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(status.state.color.opacity(0.14), in: .capsule)
                 if let trend { Text(trend.word).font(.subheadline).foregroundStyle(Color.textSecondary) }

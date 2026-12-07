@@ -49,7 +49,7 @@ struct InsulinLogSheet: View {
                 }
 
                 Section("Units") {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(spacing: 8) {
                         TextField("0", text: $draft.units, selection: $unitsSelection)
                             .bigNumberField()
                             .focused($focus, equals: .units)

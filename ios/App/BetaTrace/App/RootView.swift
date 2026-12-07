@@ -57,7 +57,9 @@ struct RootView: View {
     }
 
     private func finishLaunch() {
-        store.reconcileWidgetLogin()   // only after migration (§3.5): before it, the empty store would wipe the widget login
+        // Only once migration has finished (§3.5). After "Continue without them" the store has no connection yet,
+        // so the rule would wipe the widget's Keychain login that the next launch's retry reuses.
+        if !CapacitorMigration.isNeeded(store) { store.reconcileWidgetLogin() }
         launch = .ready
         if scenePhase == .active { store.startForegroundSync() }   // first sync now that the connection is loaded
     }
@@ -131,7 +133,7 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory { LogAccessory() }
+        .logAccessory(hidden: router.tab == .more && router.morePath.last == .coach)
         .sheet(item: $router.sheet) { route in sheet(route).undoToast(store) }
         .background(Color.surfaceBase)
     }
@@ -157,6 +159,18 @@ private struct MissingEntry: View {
         Color.surfaceBase.task {
             router.sheet = nil
             store.toast = Toast(message: "That entry no longer exists")
+        }
+    }
+}
+
+private extension View {
+    /// The coach hides the tab bar so its composer owns the bottom edge; the Log accessory must go too.
+    // ponytail: on 26.0 the accessory stays visible in the coach (isEnabled: is 26.1+); drop the branch when the target moves.
+    @ViewBuilder func logAccessory(hidden: Bool) -> some View {
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: !hidden) { LogAccessory() }
+        } else {
+            tabViewBottomAccessory { LogAccessory() }
         }
     }
 }

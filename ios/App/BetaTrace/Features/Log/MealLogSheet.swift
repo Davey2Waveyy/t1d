@@ -97,6 +97,8 @@ struct MealLogSheet: View {
             .onChange(of: draft.photoId) { _, id in photoChanged(id) }
             .task(id: draft.name) {
                 // Typed estimate chip after 300 ms idle. ponytail: fromText is sync and table-only (fast); no off-main hop.
+                // Clear first, so "Use" can never apply the estimate for text the user has already changed.
+                textEstimate = nil
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 textEstimate = trimmedName.isEmpty ? nil : MealEstimator.fromText(trimmedName)

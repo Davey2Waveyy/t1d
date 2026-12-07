@@ -385,12 +385,16 @@ struct ImportReport: Equatable, Sendable { var meals = 0, doses = 0, readings = 
 
     /// Photo files no meal or favourite references (deleted meals, cancelled sheets). Runs at load, when no undo can be pending.
     /// ponytail: skipped whenever any file failed to decode, so a quarantined meals.json can't orphan every photo.
+    /// Photos named in quarantine/ are kept too: the meal that was dropped there may be recovered later.
     private func sweepPhotos() {
         let used = Set(meals.compactMap(\.photoId) + favourites.compactMap(\.photoId))
+        let q = directory.appending(path: "quarantine", directoryHint: .isDirectory)
+        let quarantined = ((try? FileManager.default.contentsOfDirectory(at: q, includingPropertiesForKeys: nil)) ?? [])
+            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined()
         let names = (try? FileManager.default.contentsOfDirectory(atPath: PhotoStore.directory.path)) ?? []
         for n in names where n.hasSuffix(".jpg") {
             let id = String(n.dropLast(4))
-            if !used.contains(id) { PhotoStore.delete(id) }
+            if !used.contains(id), !quarantined.contains(id) { PhotoStore.delete(id) }
         }
     }
 }
