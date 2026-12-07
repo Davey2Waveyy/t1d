@@ -24,7 +24,7 @@ struct RootView: View {
         }
         .tint(.ink)
         .preferredColorScheme(store.settings.appearance == .system ? nil : store.settings.appearance == .dark ? .dark : .light)
-        .undoToast(store)
+        .undoToast(store, active: router.sheet == nil)
         .fullScreenCover(isPresented: .constant(launched && !store.hasSeenSafetyNotice)) {
             SafetyNoticeView { store.hasSeenSafetyNotice = true }
         }
@@ -132,7 +132,7 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory { LogAccessory() }
-        .sheet(item: $router.sheet) { route in sheet(route) }
+        .sheet(item: $router.sheet) { route in sheet(route).undoToast(store) }
         .background(Color.surfaceBase)
     }
 

@@ -77,12 +77,13 @@ struct EntryRow: View {
 /// `.undoToast(store)` on RootView: capsule with message + Undo, 5 s (10 s with VoiceOver).
 struct UndoToastOverlay: ViewModifier {
     @Bindable var store: AppStore
+    var active = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
-            if let t = store.toast {
+            if active, let t = store.toast {
                 HStack(spacing: 12) {
                     Text(t.message).font(.subheadline.weight(.medium)).foregroundStyle(Color.textPrimary)
                     if let undo = t.undo {
@@ -108,7 +109,9 @@ struct UndoToastOverlay: ViewModifier {
         .animation(reduceMotion ? nil : .snappy, value: store.toast?.id)
     }
 }
-extension View { func undoToast(_ store: AppStore) -> some View { modifier(UndoToastOverlay(store: store)) } }
+/// Sheets cover RootView's overlay, so sheet content carries its own copy and RootView's goes quiet (`active: false`)
+/// while a sheet is up: one visible toast, one VoiceOver announcement.
+extension View { func undoToast(_ store: AppStore, active: Bool = true) -> some View { modifier(UndoToastOverlay(store: store, active: active)) } }
 
 struct SafetyNoticeView: View {
     private let onAccept: () -> Void
