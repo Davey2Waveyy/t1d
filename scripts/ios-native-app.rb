@@ -89,6 +89,10 @@ end
 add_source(app, file_ref(shared_group, 'AICore.swift')) # App only
 Dir[File.join(root, WIDGET, '*.swift')].sort.each { |p| add_source(widget, file_ref(widget_group, File.basename(p))) }
 
+# Privacy manifests (App Store requirement): one per bundle.
+add_resource(app, file_ref(app_group, 'PrivacyInfo.xcprivacy'))
+add_resource(widget, file_ref(widget_group, 'PrivacyInfo.xcprivacy'))
+
 # Drop build files / refs whose file no longer exists on disk (moves such as BetaTraceWidgets/DexcomShare.swift → Shared/).
 [app, widget].each do |t|
   [t.source_build_phase, t.resources_build_phase].each do |phase|
@@ -118,6 +122,18 @@ app.build_configurations.each do |c|
   i = flags.each_cons(2).find_index { |a, b| a == '-weak_framework' && b == 'FoundationModels' }
   flags.slice!(i, 2) if i
   flags.empty? || flags == ['$(inherited)'] ? s.delete('OTHER_LDFLAGS') : s['OTHER_LDFLAGS'] = flags
+end
+
+# Release: both bundles share one version (App Store rejects a mismatched extension). The build number is
+# overridden per archive by scripts/testflight.sh, so 1 here only matters for local builds.
+# iPhone only: the UI is portrait phone-first; "1,2" would demand iPad screenshots + iPad review. iPads still run it in compatibility mode.
+[app, widget].each do |t|
+  t.build_configurations.each do |c|
+    s = c.build_settings
+    s['MARKETING_VERSION'] ||= '1.0'
+    s['CURRENT_PROJECT_VERSION'] ||= '1'
+    s['TARGETED_DEVICE_FAMILY'] = '1'
+  end
 end
 
 project.save

@@ -47,6 +47,8 @@
 		7F245FD359E5D5B43CE92296 /* GlucoseChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70761CB51A02B84CFE3F7D2B /* GlucoseChart.swift */; };
 		8372C2064152903B9FB2CE2A /* DexcomShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9BDB21385503170D193F69 /* DexcomShare.swift */; };
 		8A3DAF14099C6468471CE30E /* WidgetConfigStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E960AA337FFE570FABF7EDA6 /* WidgetConfigStore.swift */; };
+		8A7315369D8842F4BAE30C37 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3AAB0ED571D87F52ADE82D6D /* PrivacyInfo.xcprivacy */; };
+		8B9A841A0BDF6D650BF8A65B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2FC9297CF0A695F41ECC8F98 /* PrivacyInfo.xcprivacy */; };
 		905F639366DF3C9879D5F480 /* FileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95AC770CB867C350E488612 /* FileStore.swift */; };
 		A335DCAF8F1C48B9C3AB924E /* QuickLogWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FBA48BD890FE0003969BC09 /* QuickLogWidget.swift */; };
 		A721231D91006F6B410CC84D /* LegacyImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73DFBB46D85CD2882AF8DC9 /* LegacyImport.swift */; };
@@ -113,7 +115,9 @@
 		2927CFFB3B74816E1F6D5E63 /* DexcomSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DexcomSync.swift; sourceTree = "<group>"; };
 		2DADF3546F7F38D96E2977C0 /* GlucoseLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseLoader.swift; sourceTree = "<group>"; };
 		2DB3DDF268ACED8681C0F5E3 /* GlucoseStats.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseStats.swift; sourceTree = "<group>"; };
+		2FC9297CF0A695F41ECC8F98 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		30CE4B34265083139F431B51 /* LogRules.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogRules.swift; sourceTree = "<group>"; };
+		3AAB0ED571D87F52ADE82D6D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3E7B640C642CBD99B7AE49F6 /* MealResponse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MealResponse.swift; sourceTree = "<group>"; };
 		45215729E3149DE36DC9494B /* GlucoseWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseWidget.swift; sourceTree = "<group>"; };
 		48C8DFCBD857F03F68332BAD /* InsightsCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InsightsCard.swift; sourceTree = "<group>"; };
@@ -291,6 +295,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3131FED79650016851F /* Info.plist */,
 				A82864AB4121669119ADD451 /* App.entitlements */,
+				3AAB0ED571D87F52ADE82D6D /* PrivacyInfo.xcprivacy */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -436,6 +441,7 @@
 				6FFCC9E016CC5DF5AD17D365 /* Info.plist */,
 				5F3D6E48D3DFD5D39AB7D571 /* BetaTraceWidgets.entitlements */,
 				2DADF3546F7F38D96E2977C0 /* GlucoseLoader.swift */,
+				2FC9297CF0A695F41ECC8F98 /* PrivacyInfo.xcprivacy */,
 			);
 			name = BetaTraceWidgets;
 			path = BetaTraceWidgets;
@@ -534,6 +540,7 @@
 			files = (
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				B26485AB3D7243F4EC6D9782 /* foods.json in Resources */,
+				8A7315369D8842F4BAE30C37 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -541,6 +548,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8B9A841A0BDF6D650BF8A65B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -659,7 +667,7 @@
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -791,7 +799,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -814,7 +822,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -842,7 +850,7 @@
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};

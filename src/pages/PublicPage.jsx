@@ -120,6 +120,16 @@ const publicPageContent = {
           'Because this is still a project-stage application, users should avoid entering anything they would not want stored in a prototype environment.',
         ],
       },
+      {
+        title: 'BetaTrace for iPhone',
+        copy: [
+          'The iPhone app has no account and no server. Meals, insulin doses, glucose readings, photos and settings are stored only on your iPhone and are included in your normal device backups.',
+          'If you connect Dexcom Share, your Dexcom username and password are stored in the iPhone Keychain and sent only to Dexcom to fetch your own readings. The developer never receives them.',
+          'Trace, the pattern coach, runs on device with Apple Intelligence. Your logs are not sent to the developer or to any AI service.',
+          'The app has no analytics, advertising or tracking. Exports happen only when you choose to share a backup file.',
+          'Deleting the app deletes its data. Questions: davdancil@gmail.com.',
+        ],
+      },
     ],
     highlights: [
       { label: 'Use', value: 'Product functionality only' },

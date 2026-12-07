@@ -33,12 +33,14 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of your meal.</string>
+	<string>BetaTrace uses the camera to take a photo of your meal so you can see what you ate next to your glucose. Photos stay on this iPhone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo of your meal.</string>
+	<string>BetaTrace lets you pick a meal photo from your library to attach to a meal log. Photos stay on this iPhone.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
