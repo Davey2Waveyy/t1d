@@ -122,6 +122,8 @@ struct MealLogSheet: View {
         Section("What did you eat?") {
             TextField("e.g. Oatmeal and berries", text: Binding(get: { draft.name }, set: { draft.name = String($0.prefix(120)) }))
                 .textInputAutocapitalization(.sentences)
+                // A pending autocorrection commits on blur and overwrote the name a tapped suggestion had just filled ("toa" → "Toa").
+                .autocorrectionDisabled()
                 .submitLabel(.next)
                 .focused($focus, equals: .name)
                 .frame(minHeight: 44)

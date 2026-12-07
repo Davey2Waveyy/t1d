@@ -101,7 +101,9 @@ struct UndoToastOverlay: ViewModifier {
                 .id(t.id)
                 .task(id: t.id) {
                     AccessibilityNotification.Announcement(t.message).post()
+                    // A cancelled sleep (the sheet's copy vanishing on dismiss) must not clear the toast RootView now shows.
                     try? await Task.sleep(for: .seconds(voiceOver ? 10 : 5))
+                    guard !Task.isCancelled else { return }
                     if store.toast?.id == t.id { store.toast = nil }
                 }
             }
