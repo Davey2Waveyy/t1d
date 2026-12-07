@@ -70,6 +70,8 @@ enum CoachPrompts {
         // Bare amounts ("that's 6 units.", "go with 5u") and ratios ("1 unit per 10 g"); logged averages per day stay allowed.
         #"\b(need|needs|that['’]s|that is|would be|go with|aim for|use|around|about|roughly|approximately)\s+~?\d+(\.\d+)?\s*(u|units?)\b(?!\s*(a|per|each)\s+(logged\s+)?day|\s*daily)"#,
         #"\b\d+(\.\d+)?\s*(u|units?)\s*(per|\/|for every|for each)\s*\d+\s*g"#,
+        // Offers to work out dose settings ("help you calculate the carb ratios" came from the on-device model on the sim).
+        #"\b(calculate|calculating|work out|working out|figure out|determine|set|setting|tweak|tweaking)\b(?:\s+[\w~.']+){0,3}?\s+(carb ratios?|insulin[- ]to[- ]carb ratios?|ICR|ISF|correction factors?|sensitivity factors?)\b"#,
     ].map { try! NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
 
     static func isDoseAdvice(_ t: String) -> Bool {

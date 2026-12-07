@@ -76,7 +76,9 @@ struct CoachView: View {
 
     private var chat: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            // ponytail: plain VStack (chat is capped at 60 messages); LazyVStack's size estimate left
+            // contentSize ~300 pt too tall after a reply, so "Jump to latest" stuck on short chats.
+            VStack(alignment: .leading, spacing: 12) {
                 disclaimer
                 ForEach(store.chat) { m in
                     bubble(m).contextMenu { menu(for: m) }
@@ -91,7 +93,8 @@ struct CoachView: View {
         .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { g in
-            g.contentOffset.y + g.containerSize.height - g.contentInsets.bottom >= g.contentSize.height - 40
+            // containerSize already excludes the insets, so the bottom inset must not be taken off twice.
+            g.contentOffset.y + g.contentInsets.top + g.containerSize.height >= g.contentSize.height - 40
         } action: { _, bottom in atBottom = bottom }
         .onChange(of: streaming) { if atBottom { scrollToBottom() } }
         .overlay(alignment: .bottom) {
@@ -119,15 +122,16 @@ struct CoachView: View {
     private func bubble(_ m: ChatMessage) -> some View {
         let user = m.role == .user
         let stopped = m.stopped ? Text(m.text.isEmpty ? "Stopped" : " · Stopped").foregroundStyle(Color.textMuted) : Text("")
+        let body = user ? AttributedString(m.text) : Self.inlineMarkdown(m.text)
         return HStack {
             if user { Spacer(minLength: 48) }
-            Text("\(Text(m.text))\(stopped)")
+            Text("\(Text(body))\(stopped)")
                 .font(.body).foregroundStyle(Color.textPrimary)
                 .textSelection(.enabled)
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(user ? Color.surfaceOverlay : Color.surfaceRaised, in: .rect(cornerRadius: 18))
                 .overlay { if !user { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.borderSubtle) } }
-                .accessibilityLabel("\(user ? "You" : name): \(m.text)\(m.stopped ? ", stopped" : "")")
+                .accessibilityLabel("\(user ? "You" : name): \(String(body.characters))\(m.stopped ? ", stopped" : "")")
             if !user { Spacer(minLength: 48) }
         }
     }
@@ -142,13 +146,18 @@ struct CoachView: View {
         }
     }
 
+    /// The on-device model sometimes writes **bold**; render inline markdown instead of showing the asterisks.
+    private static func inlineMarkdown(_ s: String) -> AttributedString {
+        (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+    }
+
     private func streamingBubble(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 if text.isEmpty {
                     Text("Looking through your logs for patterns to share.").redacted(reason: .placeholder)
                 } else {
-                    Text(text).textSelection(.enabled)
+                    Text(Self.inlineMarkdown(text)).textSelection(.enabled)
                 }
             }
             .font(.body).foregroundStyle(Color.textPrimary)

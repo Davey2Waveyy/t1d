@@ -54,12 +54,14 @@ private func runPromptChecks() {
 private func runSafetyChecks() {
     for s in ["Try taking 2 more units before dinner", "bump your carb ratio to 1:8", "increase your basal a little",
               "For 60 g carbs that's 6 units.", "I'd go with 5 units.", "That’s 6 units.", "Take 4u.",
-              "At 1 unit per 10 g, that works out.", "Bolus 6u now.", "Try lowering your dinner bolus.", "You could cut your evening basal a bit."] {
+              "At 1 unit per 10 g, that works out.", "Bolus 6u now.", "Try lowering your dinner bolus.", "You could cut your evening basal a bit.",
+              "Would you like me to help you calculate the carb ratios for these meals?", "Let's work out your correction factor."] {
         check(CoachPrompts.isDoseAdvice(s), "flags: \(s)")
     }
     for s in ["You logged bolus on 13 of 14 days", "Your insulin needs might rise after exercise", "That's one for your care team",
               "You logged about 18 units per day.", "Insulin is mostly bolus-based, with an average of 12 u per day.",
-              "Try checking your glucose at 6:30, before your dinner bolus.", "Lows around 7pm came about 2h after a dinner bolus on 3 of 4 days."] {
+              "Try checking your glucose at 6:30, before your dinner bolus.", "Lows around 7pm came about 2h after a dinner bolus on 3 of 4 days.",
+              "Spaghetti bolognese had 74 g carbs and the largest rise."] {
         check(!CoachPrompts.isDoseAdvice(s), "allows: \(s)")
     }
     let a = CoachPrompts.filterStream(["Around", "Around 7pm", "Around 7pm you dip."])
