@@ -73,7 +73,8 @@ struct DataSection: View {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let r = try store.importBackup(url)
-            store.toast = Toast(message: "Imported \(r.meals) meals, \(r.doses) doses, \(r.readings) readings")
+            let n = { (c: Int, w: String) in "\(c) \(w)\(c == 1 ? "" : "s")" }
+            store.toast = Toast(message: "Imported \(n(r.meals, "meal")), \(n(r.doses, "dose")), \(n(r.readings, "reading"))")
             if !r.warnings.isEmpty { error = "\(r.warnings.count) entries needed fixing or couldn't be read; the rest were imported." }
         } catch {
             self.error = message(error)
