@@ -56,6 +56,7 @@
 		A721231D91006F6B410CC84D /* LegacyImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73DFBB46D85CD2882AF8DC9 /* LegacyImport.swift */; };
 		AB6CE708B7493369BCB9063E /* InsulinHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5545F3A297AB83D6BB7E24FD /* InsulinHistoryView.swift */; };
 		B26485AB3D7243F4EC6D9782 /* foods.json in Resources */ = {isa = PBXBuildFile; fileRef = 6AE1E4EFAA44F2F03E41FBD4 /* foods.json */; };
+		B53EB136968A0AA65CF80396 /* LogMenuSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7569651E888F2A7187270D1 /* LogMenuSheet.swift */; };
 		B7E019E88181F202DF06BCB4 /* GlucoseLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D296018F6C0A0836C616E452 /* GlucoseLogic.swift */; };
 		C7E6ACCF4EE452129446A18E /* GlucoseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A35E8CA67F92216134D6E5 /* GlucoseView.swift */; };
 		C919DD4BC445F535D26E1797 /* CoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073E98839349476004655E1B /* CoachView.swift */; };
@@ -164,6 +165,7 @@
 		D302972F8D9B5D68F542BE63 /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		D6E64C5178EED0D6BBBA35BB /* MealLogSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MealLogSheet.swift; sourceTree = "<group>"; };
 		D73AD386B4ED84B0913AED02 /* Fmt.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Fmt.swift; sourceTree = "<group>"; };
+		D7569651E888F2A7187270D1 /* LogMenuSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogMenuSheet.swift; sourceTree = "<group>"; };
 		E3CECBA0596BEDA6768D8D53 /* DeepLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeepLink.swift; sourceTree = "<group>"; };
 		E63877A416845832E604D710 /* BetaTraceApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BetaTraceApp.swift; sourceTree = "<group>"; };
 		E848444DE9AE14256A1E2C2E /* NutritionMatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NutritionMatcher.swift; sourceTree = "<group>"; };
@@ -367,6 +369,7 @@
 				A54822E97361C5B6D72933D5 /* AppDelegate.swift */,
 				E63877A416845832E604D710 /* BetaTraceApp.swift */,
 				4B4C27FC809FBB836E1916BA /* RootView.swift */,
+				D7569651E888F2A7187270D1 /* LogMenuSheet.swift */,
 			);
 			name = App;
 			path = App;
@@ -626,6 +629,7 @@
 				CC8DC6B008FAB656F17181EA /* HomeEditor.swift in Sources */,
 				9460F1178932334E623DF0AF /* WidgetsGuideView.swift in Sources */,
 				3344C486C1F044860C468355 /* HomeLayout.swift in Sources */,
+				B53EB136968A0AA65CF80396 /* LogMenuSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

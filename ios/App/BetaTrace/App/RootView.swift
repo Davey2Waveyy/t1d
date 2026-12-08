@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var launch = Launch.loading
     @State private var migration = CapacitorMigration()
     @State private var logMenu = false
+    @State private var pendingLog: SheetRoute?
 
     private enum Launch: Equatable { case loading, migrating, failed(String), ready }
     private var launched: Bool { launch == .ready }
@@ -138,11 +139,11 @@ struct RootView: View {
             Tab("Log", systemImage: "plus", value: AppTab.log, role: .search) { Color.surfaceBase }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .confirmationDialog("Log", isPresented: $logMenu) {
-            Button("Meal", systemImage: "fork.knife") { router.sheet = .newMeal() }
-            Button("Meal photo", systemImage: "camera") { router.sheet = .newMeal(photoFirst: true) }
-            Button("Insulin", systemImage: "syringe") { router.sheet = .newInsulin() }
-            Button("Glucose", systemImage: "drop") { router.sheet = .newGlucose }
+        // Two sheets can't be up at once: close the menu, then open the picked log sheet once it's gone.
+        .sheet(isPresented: $logMenu, onDismiss: {
+            if let route = pendingLog { pendingLog = nil; router.sheet = route }
+        }) {
+            LogMenuSheet { route in pendingLog = route; logMenu = false }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: logMenu) { _, open in open }
         .sheet(item: $router.sheet) { route in sheet(route).undoToast(store) }
