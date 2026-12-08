@@ -1,6 +1,6 @@
-import { Activity, ArrowUpRight, ExternalLink, Mail } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import Footer from '../components/landing/Footer';
+import { ArrowUpRight, ExternalLink, Mail } from 'lucide-react';
+import { SiteFooter, SiteHeader } from '../components/site/SiteChrome';
+import '../components/site/site.css';
 import './PublicPage.css';
 
 const iconMap = {
@@ -11,9 +11,9 @@ const iconMap = {
 const publicPageContent = {
   documentation: {
     eyebrow: 'Documentation',
-    title: 'A clear overview of the Betatrace preview demo.',
+    title: 'A clear overview of the BetaTrace preview demo.',
     intro:
-      'Betatrace is a Type 1 diabetes logging preview focused on meals, insulin, glucose, settings, and personal pattern review. It is not medical advice, diagnosis, treatment planning, or an emergency tool.',
+      'BetaTrace is a Type 1 diabetes logging preview focused on meals, insulin, glucose, settings, and personal pattern review. It is not medical advice, diagnosis, treatment planning, or an emergency tool.',
     sections: [
       {
         title: 'What the preview does',
@@ -42,7 +42,7 @@ const publicPageContent = {
     eyebrow: 'Security',
     title: 'Public access is intentionally narrow in this release.',
     intro:
-      'Betatrace does not publish a developer API in this release. The app is focused on authenticated product access, user-scoped records, and a smaller public surface area.',
+      'BetaTrace does not publish a developer API in this release. The app is focused on authenticated product access, user-scoped records, and a smaller public surface area.',
     sections: [
       {
         title: 'Current access model',
@@ -58,7 +58,7 @@ const publicPageContent = {
         copy: [
           'Sensitive integrations are being held back until they can be moved behind a safer server-side boundary.',
           'Any future public API would need explicit consent, clear authentication rules, and a data model designed for external access rather than internal app usage.',
-          'Betatrace does not provide medical advice, treatment recommendations, insulin dosing instructions, or emergency support.',
+          'BetaTrace does not provide medical advice, treatment recommendations, insulin dosing instructions, or emergency support.',
         ],
       },
     ],
@@ -77,7 +77,7 @@ const publicPageContent = {
       {
         title: 'Recent progress',
         copy: [
-          'Landing experience refined to communicate Betatrace as a preview demo for personal logging and pattern review.',
+          'Landing experience refined to communicate BetaTrace as a preview demo for personal logging and pattern review.',
           'Dashboard work now prioritizes a reliable guest demo, local entries, and account sync that fails gracefully.',
           'Footer and public route wiring provide complete navigation across product, legal, and contact pages.',
         ],
@@ -101,7 +101,7 @@ const publicPageContent = {
     eyebrow: 'Privacy Policy',
     title: 'This preview is designed to treat health information carefully.',
     intro:
-      'Betatrace handles sensitive personal data categories when visitors enter health-related information, so the preview posture should stay straightforward and cautious.',
+      'BetaTrace handles sensitive personal data categories when visitors enter health-related information, so the preview posture should stay straightforward and cautious.',
     sections: [
       {
         title: 'What is collected',
@@ -139,14 +139,14 @@ const publicPageContent = {
   },
   termsOfService: {
     eyebrow: 'Terms of Service',
-    title: 'Betatrace is a preview demo, not medical advice.',
+    title: 'BetaTrace is a preview demo, not medical advice.',
     intro:
       'These terms set the expectation that the app is a preview for personal logging and pattern review. It should not be treated as clinical guidance.',
     sections: [
       {
         title: 'Use at your own discretion',
         copy: [
-          'Betatrace is offered as a software preview for demonstration and personal tracking purposes.',
+          'BetaTrace is offered as a software preview for demonstration and personal tracking purposes.',
           'Nothing in the app should replace medical advice, treatment planning, insulin dosing instructions, or clinician guidance.',
           'Users remain responsible for any insulin, carbohydrate, emergency, or treatment decisions they make.',
         ],
@@ -168,7 +168,7 @@ const publicPageContent = {
   },
   contact: {
     eyebrow: 'Contact',
-    title: 'The best way to reach the developer behind Betatrace.',
+    title: 'The best way to reach the developer behind BetaTrace.',
     intro:
       'This project is part product prototype, part portfolio piece, so the contact page stays simple: direct links to the channels that actually reach the developer.',
     sections: [
@@ -245,61 +245,37 @@ export default function PublicPage({ pageKey }) {
   }
 
   return (
-    <div className="public-page">
-      <header className="public-page-header">
-        <div className="container public-page-header-inner">
-          <Link to="/" className="public-page-logo">
-            <Activity size={20} />
-            <span>Betatrace</span>
-          </Link>
+    <div className="site public-page">
+      <SiteHeader links={false} />
 
-          <div className="public-page-header-links">
-            <Link to="/">Home</Link>
-            <Link to="/dashboard">Dashboard</Link>
-            <a href="https://github.com/Davey2Waveyy/t1d" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
+      <main className="site-wrap doc">
+        <section className="doc-hero">
+          <p className="kicker">{page.eyebrow}</p>
+          <h1 className="doc-title">{page.title}</h1>
+          <p className="lede">{page.intro}</p>
+        </section>
+
+        <div className="doc-grid">
+          <div className="doc-sections">
+            {page.sections.map((section) => (
+              <section key={section.title} className="doc-section">
+                <h2>{section.title}</h2>
+                {section.copy.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </section>
+            ))}
           </div>
-        </div>
-      </header>
 
-      <main className="public-page-main">
-        <div className="container">
-          <section className="public-page-hero">
-            <p className="text-subheading">{page.eyebrow}</p>
-            <h1 className="public-page-title">{page.title}</h1>
-            <p className="public-page-intro">{page.intro}</p>
-          </section>
-
-          <div className="public-page-grid">
-            <div className="public-page-sections">
-              {page.sections.map((section) => (
-                <section key={section.title} className="public-page-section">
-                  <h2>{section.title}</h2>
-                  <div className="public-page-copy">
-                    {section.copy.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-
-            <aside className="public-page-sidebar">
-              <div className="public-page-sidebar-card">
-                <p className="text-subheading">Quick Links</p>
-                <div className="public-page-highlights">
-                  {page.highlights.map((item) => (
-                    <HighlightLink key={`${item.label}-${item.value}`} item={item} />
-                  ))}
-                </div>
-              </div>
-            </aside>
-          </div>
+          <aside className="doc-aside" aria-label="Quick links">
+            {page.highlights.map((item) => (
+              <HighlightLink key={`${item.label}-${item.value}`} item={item} />
+            ))}
+          </aside>
         </div>
       </main>
 
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

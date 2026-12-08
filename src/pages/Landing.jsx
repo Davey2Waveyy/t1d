@@ -1,24 +1,43 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Activity, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { isNativeApp } from '../lib/native';
-import Hero from '../components/landing/Hero';
-import Features from '../components/landing/Features';
-import HowItWorks from '../components/landing/HowItWorks';
-import WebMcp from '../components/landing/WebMcp';
-import Safety from '../components/landing/Safety';
-import Faq from '../components/landing/Faq';
-import Footer from '../components/landing/Footer';
-import LoginModal from '../components/auth/LoginModal';
-import '../components/landing/landing.css';
+import { SiteFooter, SiteHeader } from '../components/site/SiteChrome';
+import '../components/site/site.css';
 
-const NAV_LINKS = [
-  { href: '#features', label: 'Features' },
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '#webmcp', label: 'WebMCP' },
-  { href: '#safety', label: 'Safety' },
+// Real screenshots from the iPhone app (scripts/app-store-screens.sh). Dark versions swap in with the system theme.
+function Phone({ name, dark, alt, className = '', eager }) {
+  return (
+    <figure className={`phone ${className}`}>
+      <picture>
+        {dark && <source srcSet={`/site/${name}-dark.webp`} media="(prefers-color-scheme: dark)" />}
+        <img src={`/site/${name}.webp`} alt={alt} width="360" height="782" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      </picture>
+    </figure>
+  );
+}
+
+// Fade sections in as they scroll into view. Content is visible without JS and with reduced motion.
+function useReveal() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return undefined;
+    const els = [...document.querySelectorAll('.rv')];
+    els.forEach((el) => el.classList.add('rv-wait'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.remove('rv-wait'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -12% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+}
+
+const FACTS = [
+  ['452', 'foods with checked carb counts'],
+  ['5 min', 'between Dexcom readings'],
+  ['0', 'accounts, ads or trackers'],
+  ['On device', 'coach, with Apple Intelligence'],
 ];
 
 export default function Landing() {
@@ -27,31 +46,14 @@ export default function Landing() {
   const from = useLocation().state?.from;
   const target = typeof from === 'string' && from.startsWith('/dashboard') ? from : '/dashboard';
   const { user, loading, continueAsGuest, isGuest } = useAuth();
-  const [showLogin, setShowLogin] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  useReveal();
 
-  const enterDemo = () => {
-    continueAsGuest();
-    setShowLogin(false);
-    setMenuOpen(false);
+  const openApp = () => {
+    if (!user) continueAsGuest();
     navigate(target);
   };
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    document.body.classList.toggle('overflow-hidden', menuOpen);
-    return () => document.body.classList.remove('overflow-hidden');
-  }, [menuOpen]);
-
-  // Keep the marketing page reachable in guest mode on the web; signed-in accounts skip it.
-  // The iOS app never shows it: it opens straight into the dashboard (as guest when nobody is signed in).
+  // Signed-in accounts skip the marketing page. The Capacitor build never shows it.
   const native = isNativeApp();
   const skip = Boolean(user && !isGuest) || (native && !loading);
   useEffect(() => {
@@ -63,104 +65,118 @@ export default function Landing() {
   if (skip || native) return null;
 
   return (
-    <div className="landing grain">
-      <a href="#main" className="skip-link">Skip to content</a>
-
-      <header className={`landing-nav ${scrolled ? 'is-scrolled' : ''}`}>
-        <div className="landing-nav-inner">
-          <a href="#hero" className="landing-logo" aria-label="Betatrace home">
-            <span className="landing-logo-mark"><Activity size={17} strokeWidth={2.4} /></span>
-            <span className="landing-logo-word">Betatrace</span>
-          </a>
-
-          <nav className="landing-nav-links" aria-label="Primary">
-            {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href}>{link.label}</a>
-            ))}
-          </nav>
-
-          <div className="landing-nav-actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => setShowLogin(true)}>Sign in</button>
-            <button className="btn btn-primary btn-sm" onClick={enterDemo}>Open the demo</button>
-          </div>
-
-          <button
-            className="landing-menu-btn"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-          >
-            <Menu size={22} />
-          </button>
-        </div>
-      </header>
-
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            className="landing-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-          >
-            <div className="landing-menu-top">
-              <span className="landing-logo">
-                <span className="landing-logo-mark"><Activity size={17} strokeWidth={2.4} /></span>
-                <span className="landing-logo-word">Betatrace</span>
-              </span>
-              <button onClick={() => setMenuOpen(false)} aria-label="Close menu" className="landing-menu-btn">
-                <X size={22} />
-              </button>
-            </div>
-            <nav className="landing-menu-links" aria-label="Menu">
-              {NAV_LINKS.map((link, i) => (
-                <motion.a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMenuOpen(false)}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.06 + i * 0.05, duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-                >
-                  {link.label}
-                </motion.a>
-              ))}
-            </nav>
-            <motion.div
-              className="landing-menu-actions"
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
-            >
-              <button className="btn btn-glass btn-lg" onClick={() => { setShowLogin(true); setMenuOpen(false); }}>
-                Sign in
-              </button>
-              <button className="btn btn-primary btn-lg" onClick={enterDemo}>Open the demo</button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="site">
+      <a href="#main" className="site-skip">Skip to content</a>
+      <SiteHeader onOpenApp={openApp} />
 
       <main id="main">
-        <Hero onOpenDemo={enterDemo} />
-        <Features />
-        <HowItWorks />
-        <WebMcp onOpenDemo={enterDemo} />
-        <Safety />
-        <Faq />
+        <section className="hero site-wrap">
+          <div className="hero-copy">
+            <p className="kicker">For people with Type 1 diabetes</p>
+            <h1>Type 1, logged in seconds.</h1>
+            <p className="lede">
+              BetaTrace keeps your meals, insulin and Dexcom glucose together on your iPhone. Trace, a coach that runs on
+              the phone itself, points out the patterns worth bringing to your care team.
+            </p>
+            <div className="hero-actions">
+              <button type="button" className="site-btn site-btn-lg" onClick={openApp}>Open the web app</button>
+              <a href="#get" className="site-link-arrow">Get the iPhone app</a>
+            </div>
+          </div>
+          <div className="hero-phones" aria-hidden="false">
+            <Phone name="glucose" dark alt="Glucose screen: 24-hour Dexcom chart, average 7.2 mmol/L, 89% time in range" className="phone-back" eager />
+            <Phone name="home" dark alt="Home screen: 8.1 mmol/L in range and steady, 24-hour chart, Log again shortcuts, Trace's take" className="phone-front" eager />
+          </div>
+        </section>
+
+        <section className="facts site-wrap" aria-label="At a glance">
+          <dl>
+            {FACTS.map(([value, label]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="logging" className="feature site-wrap rv">
+          <div className="feature-copy">
+            <p className="kicker">Logging</p>
+            <h2>Carbs you can check, not guess.</h2>
+            <p>
+              Type what you ate and BetaTrace matches it to a table of 452 foods with checked carb counts. You see the
+              breakdown, adjust servings by halves, and the total follows. Your usual breakfast is one tap away under
+              Log again.
+            </p>
+            <ul className="ticks">
+              <li><strong>Meal photo.</strong> Snap a plate and get an estimate you confirm before it saves.</li>
+              <li><strong>Insulin.</strong> Bolus, basal or correction, with the time you actually took it.</li>
+              <li><strong>Fingersticks.</strong> Meter readings sit alongside your Dexcom data.</li>
+            </ul>
+          </div>
+          <Phone name="log-meal" alt="Log meal sheet: toast with peanut butter matched at 31 g carbs, with protein and fat breakdown" />
+        </section>
+
+        <section id="trace" className="feature feature-flip feature-band site-wrap rv">
+          <div className="feature-copy">
+            <p className="kicker">Trace</p>
+            <h2>Ask what your week looked like.</h2>
+            <p>
+              Trace reads your last 14 days and answers in plain sentences: when highs cluster, which meals push you up,
+              what is worth logging more. It runs on your iPhone with Apple Intelligence, so your logs never leave it.
+            </p>
+            <p className="note">
+              Trace never suggests insulin doses or settings. Those are for your care team, and Trace helps you bring
+              them the pattern. Needs an iPhone with Apple Intelligence.
+            </p>
+          </div>
+          <Phone name="trace" alt="Trace answering 'When do I tend to go high?': around 7am on 8 days and 12pm on 7 days, with a bolus 10 minutes before lunch on 4 of those days" />
+        </section>
+
+        <section id="glucose" className="feature feature-wide site-wrap rv">
+          <div className="feature-copy">
+            <p className="kicker">Glucose</p>
+            <h2>Every reading, in context.</h2>
+            <p>
+              Connect Dexcom Share and new readings arrive every five minutes. Time in range, average, GMI and
+              variability sit under the chart. Each meal shows how far you rose and when you peaked, so the foods
+              that spike you stand out on their own.
+            </p>
+            <ul className="ticks">
+              <li><strong>Your range.</strong> Set your own low and high, in mmol/L or mg/dL.</li>
+              <li><strong>Widgets.</strong> Your latest reading on the Home Screen and Lock Screen.</li>
+            </ul>
+          </div>
+          <div className="pair">
+            <Phone name="glucose" dark alt="Glucose screen: average 7.2 mmol/L, GMI 6.4%, time in range bar with 89% in range" />
+            <Phone name="meals" dark alt="Meals list: each meal with carbs, time and its glucose rise, like +0.7 mmol/L in 2 h" />
+          </div>
+        </section>
+
+        <section id="privacy" className="privacy site-wrap rv">
+          <h2>Your health data stays yours.</h2>
+          <div className="privacy-grid">
+            <div><h3>No account</h3><p>Open the app and start logging. There is nothing to sign up for.</p></div>
+            <div><h3>On your iPhone</h3><p>Logs and photos live on the phone and in your own backups. No BetaTrace server.</p></div>
+            <div><h3>No tracking</h3><p>No analytics, ads or third-party SDKs. Dexcom is only contacted for your own readings.</p></div>
+            <div><h3>Not medical advice</h3><p>BetaTrace helps you see patterns. Treatment decisions stay with you and your care team.</p></div>
+          </div>
+        </section>
+
+        <section id="get" className="get site-wrap rv">
+          <div>
+            <h2>Try it today.</h2>
+            <p>
+              The web app has logging, Dexcom sync and charts, and runs in any browser. The iPhone app adds Trace, meal
+              photos and widgets, and is in private testing now.
+            </p>
+          </div>
+          <div className="get-actions">
+            <button type="button" className="site-btn site-btn-lg" onClick={openApp}>Open the web app</button>
+            <a className="site-btn site-btn-lg site-btn-quiet" href="mailto:davdancil@gmail.com?subject=BetaTrace%20iPhone%20beta">Ask to join the iPhone beta</a>
+          </div>
+        </section>
       </main>
 
-      <Footer onOpenDemo={enterDemo} />
-
-      <LoginModal
-        isOpen={showLogin}
-        onClose={() => setShowLogin(false)}
-        onContinue={enterDemo}
-      />
+      <SiteFooter />
     </div>
   );
 }
