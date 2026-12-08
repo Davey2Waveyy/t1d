@@ -58,7 +58,7 @@ enum CoachPrompts {
         return "\(earlier)Their new message:\n\(text)\(nudge)\n\n\(replyStyle)"
     }
 
-    static let insightsPrompt = "Write today's insights from the DATA: a short headline in sentence case with no date, and 2 or 3 points. Each point cites one specific number from the DATA and says what it suggests. If the DATA shows something going well, make at least one point about it. Speak to them directly."
+    static let insightsPrompt = "Write today's insights from the DATA: a short headline in sentence case with no date, and 2 or 3 points. Each point is one plain sentence in your own words that cites one specific number from the DATA and says what it suggests. Never copy a DATA line or list values separated by commas, and never repeat the headline as a point. If the DATA shows something going well, make at least one point about it. Speak to them directly."
 
     static let starters = ["What patterns do you see this week?", "How did this week go?", "When do I tend to go high?", "Which meals spike me most?", "Anything I should log more of?"]
 
@@ -89,7 +89,7 @@ enum CoachPrompts {
     static let doseBlocked = "I can't help with insulin doses or settings, that's one for your care team. I can help you spot patterns to bring to them, though."
 
     private static let filler = try! NSRegularExpression(
-        pattern: #"^\s*(?:(?:thanks|thank you)(?: so much)? for (?:sharing|asking|the question|reaching out)|great question|good question)[^.!\n]*[.!]+\s*"#,
+        pattern: #"^\s*(?:(?:thanks|thank you)(?: so much)? for (?:sharing|asking|the question|reaching out)|great question|good question)[^.!\n]*[.!]+\s*|^\s*(?:hi|hey|hello)(?: there)?[,!.]+\s*"#,
         options: [.caseInsensitive])
 
     /// Reply text for display. The on-device model writes "## Heading", "- bullets" and **bold** despite the prompt:
@@ -131,9 +131,20 @@ enum CoachPrompts {
 
     /// Drops dose-like points; dose-like headline or < 2 surviving points → nil. Keeps at most 3.
     static func filterInsights(_ i: Insights) -> Insights? {
-        let points = i.points.filter { !$0.text.isEmpty && !isDoseAdvice($0.text) }
+        let points = i.points.filter { !$0.text.isEmpty && !isDoseAdvice($0.text) && !isDataDump($0.text) && $0.text.lowercased() != i.headline.lowercased() }
         if points.count < 2 || isDoseAdvice(i.headline) { return nil }
         return Insights(headline: sentenceCase(i.headline), points: Array(points.prefix(3)))
+    }
+
+    private static let numberToken = try! NSRegularExpression(pattern: #"[-+]?\d+(?:[.,]\d+)?"#)
+    /// A point that copies a DATA line ("Glucose: 3891 readings on 14 days. In range 94%, above 6%…",
+    /// "Spaghetti bolognese, 74 g, +1.6, 49 min") instead of saying something about it.
+    /// ponytail: heuristic — a "Label:" opener or 4+ numbers; a real finding rarely needs more than 3.
+    static func isDataDump(_ t: String) -> Bool {
+        if t.range(of: #"^\s*[A-Z][A-Za-z ]{2,20}:\s"#, options: .regularExpression) != nil { return true }
+        if numberToken.numberOfMatches(in: t, range: NSRange(t.startIndex..., in: t)) >= 4 { return true }
+        // "Spaghetti bolognese, 74 g, +2.2, 41 min": two or more comma fragments that are just a number + unit
+        return t.components(separatedBy: ", ").filter { $0.range(of: #"^[-+]?\d[\d.,]*\s*\w{0,5}\.?$"#, options: .regularExpression) != nil }.count >= 2
     }
 
     private static let datePrefix = try! NSRegularExpression(pattern: #"^\s*(?:today|this week|(?:[A-Z][a-z]{2,8}\.? \d{1,2}(?:, \d{4})?))\s*[:\-–—]\s*"#, options: [.caseInsensitive])

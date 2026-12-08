@@ -188,7 +188,7 @@ export function buildDataSummary(input, { maxChars = 3600 } = {}) {
     add('glucose', [`Glucose: no readings in the last ${days} days.`]);
   } else {
     const s = stats(readings);
-    add('glucose', [`Glucose: ${readings.length} readings on ${plural(glucoseDays, 'day')}. In range ${s.inRange}%, above ${s.above}%, below ${s.below}%. Average ${fmt(s.avg)}, SD ${fmt(s.sd)}, GMI ${(3.31 + 0.02392 * s.avg).toFixed(1)}%.`]);
+    add('glucose', [`Glucose over ${plural(glucoseDays, 'day')}: average ${fmt(s.avg)} ${unit}; in range ${s.inRange}%, above ${s.above}%, below ${s.below}%; SD ${fmt(s.sd)}; GMI ${(3.31 + 0.02392 * s.avg).toFixed(1)}%.`]);
 
     const patterns = patternsFrom(ctx);
     if (patterns.length) add('patterns', ['Recurring patterns:', ...patterns]);
@@ -221,8 +221,8 @@ export function buildDataSummary(input, { maxChars = 3600 } = {}) {
     .filter((x) => x.r && x.r.rise > 0)
     .sort((a, b) => b.r.rise - a.r.rise || ms(b.m.logged_at) - ms(a.m.logged_at))
     .slice(0, 5)
-    .map(({ m, r }) => `- ${mealName(m)}, ${Math.round(Number(m.carbs) || 0)} g, +${fmt(r.rise)}, ${r.minutesToPeak} min, ${clock.label(ms(m.logged_at))}`);
-  if (rises.length) add('rises', ['Biggest rises after meals (food, carbs, rise, minutes to peak, date):', ...rises]);
+    .map(({ m, r }) => `- ${mealName(m)} on ${clock.label(ms(m.logged_at))} (${Math.round(Number(m.carbs) || 0)} g carbs): rose ${fmt(r.rise)} ${unit}, peaking ${r.minutesToPeak} min after eating`);
+  if (rises.length) add('rises', ['Biggest rises after meals:', ...rises]);
 
   if (mealCount) {
     const typical = MEAL_TYPES.flatMap((type) => {

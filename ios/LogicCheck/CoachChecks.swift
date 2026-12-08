@@ -77,6 +77,12 @@ private func runSafetyChecks() {
 
     let pts = ["In range 74%.", "Try 2 more units before dinner.", "Lows around 7pm on 3 days."].map { InsightPoint(text: $0, kind: .watch) }
     check(CoachPrompts.filterInsights(Insights(headline: "Good week", points: pts))?.points.map(\.text) == ["In range 74%.", "Lows around 7pm on 3 days."], "insights drop dose point")
+    for dump in ["Glucose: 3891 readings on 14 days. In range 94%, above 6%, below 0%.", "Spaghetti bolognese, 74 g, +1.6, 49 min, 3 times", "Spaghetti bolognese, 74 g, +2.2, 41 min"] {
+        check(CoachPrompts.isDataDump(dump), "dump: \(dump)")
+    }
+    for ok in ["Lows around 7pm showed up on 3 of 14 days.", "Spaghetti bolognese rose about 1.6 mmol/L within an hour.", "In range 74%."] {
+        check(!CoachPrompts.isDataDump(ok), "not dump: \(ok)")
+    }
     check(CoachPrompts.filterInsights(Insights(headline: "Take 4u.", points: pts)) == nil, "dose headline → nil")
     check(CoachPrompts.filterInsights(Insights(headline: "Ok", points: Array(pts.prefix(2)))) == nil, "< 2 safe points → nil")
     for (raw, want) in [("Dec 7: Glucose Levels in Range", "Glucose levels in range"), ("Today — Evenings Need a Look", "Evenings need a look"),
@@ -88,6 +94,8 @@ private func runSafetyChecks() {
     let md = CoachPrompts.markdown("## Glucose Levels\n**In range**: 74%\n- Lows at *7pm*\n* Highs **after breakfast")
     check(String(md.characters) == "Glucose Levels\nIn range: 74%\n• Lows at 7pm\n• Highs after breakfast", "markdown text: \(String(md.characters))")
     check(String(CoachPrompts.markdown("Thanks for sharing! Lows cluster at 7pm.").characters) == "Lows cluster at 7pm.", "filler opener stripped")
+    check(String(CoachPrompts.markdown("Hi! Lows cluster at 7pm.").characters) == "Lows cluster at 7pm.", "greeting stripped")
+    check(String(CoachPrompts.markdown("Higher after lunch.").characters) == "Higher after lunch.", "no false greeting")
     check(md.runs.contains { $0.inlinePresentationIntent == .stronglyEmphasized } && md.runs.contains { $0.inlinePresentationIntent == .emphasized }, "markdown bold/italic")
 }
 
@@ -110,9 +118,9 @@ private func runSummaryChecks() {
     // 1. TIR, average, SD, GMI in mg/dL and mmol/L
     let four = [g(at("12-01", 8), 60), g(at("12-02", 8), 100), g(at("12-03", 8), 140), g(at("12-04", 8), 200)]
     let mg = DataSummary.build(input(glucose: four)).text
-    check(mg.contains("Glucose: 4 readings on 4 days. In range 50%, above 25%, below 25%. Average 125, SD 52, GMI 6.3%.") && mg.contains("target range 70–180"), "summary mg/dL")
+    check(mg.contains("Glucose over 4 days: average 125 mg/dL; in range 50%, above 25%, below 25%; SD 52; GMI 6.3%.") && mg.contains("target range 70–180"), "summary mg/dL")
     let mmol = DataSummary.build(input(glucose: four, settings: Settings(unit: .mmol, low: 3.9 * 18, high: 10 * 18))).text
-    check(mmol.contains("glucose in mmol/L; target range 3.9–10.0)") && mmol.contains("Average 6.9, SD 2.9, GMI 6.3%."), "summary mmol/L")
+    check(mmol.contains("glucose in mmol/L; target range 3.9–10.0)") && mmol.contains("average 6.9 mmol/L; in range 50%, above 25%, below 25%; SD 2.9; GMI 6.3%."), "summary mmol/L")
 
     // 2. 14 local dates, not 15
     let boluses = (0..<15).map { InsulinDose(units: 4, type: .bolus, loggedAt: summaryNow.addingTimeInterval(-Double($0) * 86400)) }
@@ -137,10 +145,10 @@ private func runSummaryChecks() {
                          : Meal(foodName: "Meal \(i)", carbs: 40, mealType: .lunch, loggedAt: at(d, 12)))
     }
     let rlines = DataSummary.build(input(glucose: rg, meals: rm)).text.components(separatedBy: "\n")
-    if let s = rlines.firstIndex(of: "Biggest rises after meals (food, carbs, rise, minutes to peak, date):"), s + 6 < rlines.count {
-        check(Array(rlines[s + 1...s + 5]) == ["- Meal 5, 40 g, +60, 30 min, Dec 3", "- Pad thai, 85 g, +50, 30 min, Dec 1", "- Meal 4, 40 g, +40, 30 min, Dec 2",
-                                              "- Meal 1, 40 g, +30, 30 min, Nov 29", "- Meal 2, 40 g, +20, 30 min, Nov 30"], "rises order")
-        check(!rlines[s + 6].hasPrefix("- ") && !rlines.contains { $0.hasPrefix("- Meal 0, ") || $0.hasPrefix("- Meal 6, ") }, "rises top 5, no zero rise")
+    if let s = rlines.firstIndex(of: "Biggest rises after meals:"), s + 6 < rlines.count {
+        check(Array(rlines[s + 1...s + 5]) == ["- Meal 5 on Dec 3 (40 g carbs): rose 60 mg/dL, peaking 30 min after eating", "- Pad thai on Dec 1 (85 g carbs): rose 50 mg/dL, peaking 30 min after eating", "- Meal 4 on Dec 2 (40 g carbs): rose 40 mg/dL, peaking 30 min after eating",
+                                              "- Meal 1 on Nov 29 (40 g carbs): rose 30 mg/dL, peaking 30 min after eating", "- Meal 2 on Nov 30 (40 g carbs): rose 20 mg/dL, peaking 30 min after eating"], "rises order")
+        check(!rlines[s + 6].hasPrefix("- ") && !rlines.contains { $0.hasPrefix("- Meal 0 ") || $0.hasPrefix("- Meal 6 ") }, "rises top 5, no zero rise")
     } else { check(false, "rises block missing") }
 
     // 6. insulin line (types are an enum here; Bolus/bolus merging is LegacyImport's lowercasing, A's check)
@@ -179,7 +187,7 @@ private func runSummaryChecks() {
     let snap = """
     DATA (last 14 days to Dec 5; times are local; glucose in mg/dL; target range 70–180)
     Data is thin: Few meals logged (2).
-    Glucose: 4 readings on 4 days. In range 50%, above 25%, below 25%. Average 136, SD 52, GMI 6.6%.
+    Glucose over 4 days: average 136 mg/dL; in range 50%, above 25%, below 25%; SD 52; GMI 6.6%.
     By time of day (average, in range, low episodes, high episodes):
     - Morning 06–11: 65, 0%, 1, 0
     - Afternoon 11–17: 150, 100%, 0, 0

@@ -209,7 +209,8 @@ enum DataSummary {
             add("glucose", ["Glucose: no readings in the last \(days) days."])
         } else {
             let s = stats(readings)
-            add("glucose", ["Glucose: \(readings.count) readings on \(plural(glucoseDays, "day")). In range \(s.inRange)%, above \(s.above)%, below \(s.below)%. Average \(fmt(s.avg)), SD \(fmt(s.sd)), GMI \(JSMath.fixed1(3.31 + 0.02392 * s.avg))%."])
+            // No reading count: the small on-device model read "3891 readings" as a glucose value.
+            add("glucose", ["Glucose over \(plural(glucoseDays, "day")): average \(fmt(s.avg)) \(unit); in range \(s.inRange)%, above \(s.above)%, below \(s.below)%; SD \(fmt(s.sd)); GMI \(JSMath.fixed1(3.31 + 0.02392 * s.avg))%."])
 
             let found = patterns(ctx)
             if !found.isEmpty { add("patterns", ["Recurring patterns:"] + found) }
@@ -244,9 +245,10 @@ enum DataSummary {
             .prefix(5)
             .map { x in
                 let carbs = Int(JSMath.round(x.m.carbs)), date = clock.label(x.m.loggedAt.timeIntervalSince1970)
-                return "- \(mealName(x.m)), \(carbs) g, +\(fmt(x.r.rise)), \(x.r.minutesToPeak) min, \(date)"
+                // Readable as-is: the model quotes these lines verbatim in chat.
+                return "- \(mealName(x.m)) on \(date) (\(carbs) g carbs): rose \(fmt(x.r.rise)) \(unit), peaking \(x.r.minutesToPeak) min after eating"
             }
-        if !rises.isEmpty { add("rises", ["Biggest rises after meals (food, carbs, rise, minutes to peak, date):"] + rises) }
+        if !rises.isEmpty { add("rises", ["Biggest rises after meals:"] + rises) }
 
         if mealCount > 0 {
             let typical = MealType.allCases.compactMap { type -> (type: String, med: Int, n: Int)? in

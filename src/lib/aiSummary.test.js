@@ -17,11 +17,11 @@ describe('buildDataSummary', () => {
   it('computes TIR, average, SD and GMI in mg/dL and mmol/L', () => {
     const glucose = [g(at('12-01', 8), 60), g(at('12-02', 8), 100), g(at('12-03', 8), 140), g(at('12-04', 8), 200)];
     const mg = buildDataSummary({ glucose, settings: UTC, now }).text;
-    expect(mg).toContain('Glucose: 4 readings on 4 days. In range 50%, above 25%, below 25%. Average 125, SD 52, GMI 6.3%.');
+    expect(mg).toContain('Glucose over 4 days: average 125 mg/dL; in range 50%, above 25%, below 25%; SD 52; GMI 6.3%.');
     expect(mg).toContain('target range 70–180');
     const mmol = buildDataSummary({ glucose, settings: { ...UTC, glucoseUnit: 'mmol/L', lowThreshold: '3.9', highThreshold: '10' }, now }).text;
     expect(mmol).toContain('glucose in mmol/L; target range 3.9–10.0)');
-    expect(mmol).toContain('Average 6.9, SD 2.9, GMI 6.3%.');
+    expect(mmol).toContain('average 6.9 mmol/L; in range 50%, above 25%, below 25%; SD 2.9; GMI 6.3%.');
   });
 
   it('counts 14 local dates, not the 15 that [now - 14d, now] touches', () => {
@@ -55,13 +55,13 @@ describe('buildDataSummary', () => {
     });
     const { text } = buildDataSummary({ glucose, meals, settings: UTC, now });
     const lines = text.split('\n');
-    const start = lines.indexOf('Biggest rises after meals (food, carbs, rise, minutes to peak, date):');
+    const start = lines.indexOf('Biggest rises after meals:');
     expect(lines.slice(start + 1, start + 6)).toEqual([
-      '- Meal 5, 40 g, +60, 30 min, Dec 3',
-      '- Pad thai, 85 g, +50, 30 min, Dec 1',
-      '- Meal 4, 40 g, +40, 30 min, Dec 2',
-      '- Meal 1, 40 g, +30, 30 min, Nov 29',
-      '- Meal 2, 40 g, +20, 30 min, Nov 30',
+      '- Meal 5 on Dec 3 (40 g carbs): rose 60 mg/dL, peaking 30 min after eating',
+      '- Pad thai on Dec 1 (85 g carbs): rose 50 mg/dL, peaking 30 min after eating',
+      '- Meal 4 on Dec 2 (40 g carbs): rose 40 mg/dL, peaking 30 min after eating',
+      '- Meal 1 on Nov 29 (40 g carbs): rose 30 mg/dL, peaking 30 min after eating',
+      '- Meal 2 on Nov 30 (40 g carbs): rose 20 mg/dL, peaking 30 min after eating',
     ]);
     expect(lines[start + 6]).not.toMatch(/^- /);
     // Meal 6 had no rise; a top-5 list over 6 risers drops Meal 0.
@@ -129,7 +129,7 @@ describe('buildDataSummary', () => {
     expect(a).toMatchInlineSnapshot(`
       "DATA (last 14 days to Dec 5; times are local; glucose in mg/dL; target range 70–180)
       Data is thin: Few meals logged (2).
-      Glucose: 4 readings on 4 days. In range 50%, above 25%, below 25%. Average 136, SD 52, GMI 6.6%.
+      Glucose over 4 days: average 136 mg/dL; in range 50%, above 25%, below 25%; SD 52; GMI 6.6%.
       By time of day (average, in range, low episodes, high episodes):
       - Morning 06–11: 65, 0%, 1, 0
       - Afternoon 11–17: 150, 100%, 0, 0

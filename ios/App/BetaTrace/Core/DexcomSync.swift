@@ -85,6 +85,7 @@ extension AppStore {
 
     /// On .active: sync now, then every 5 min.
     func startForegroundSync() {
+        guard !isInMemory else { return }   // previews/-BTFixtures: no network, no "session expired" banner
         foregroundSyncTask?.cancel()
         foregroundSyncTask = Task { [weak self] in
             while !Task.isCancelled {

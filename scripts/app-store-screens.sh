@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 
 NAME="BetaTrace Screens 6.9"
 BUNDLE=com.davidcilliers.betatrace
-OUT=docs/app-store-screens
+OUT="${OUT:-docs/app-store-screens}"
+APPEARANCE="${APPEARANCE:-light}"   # light|dark (the website uses both)
 DD="${DERIVED_DATA:-build/screens-dd}"
 WAIT="${WAIT:-4}"
 
@@ -18,7 +19,7 @@ if [ -z "$UDID" ]; then
 fi
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
-xcrun simctl ui "$UDID" appearance light
+xcrun simctl ui "$UDID" appearance "$APPEARANCE"
 xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100
 
 echo "Building Debug (fixtures are DEBUG-only)..."
