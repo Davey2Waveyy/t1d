@@ -131,7 +131,7 @@ export default function MoreSettings() {
         <BackLink to="/dashboard/more" label="More" />
         <h1 className="font-body text-title-lg text-text-primary">Settings</h1>
         <p className="font-body text-body-base text-text-secondary">
-          {isGuest ? 'Guest session' : profile?.full_name || user?.email || 'Betatrace user'}
+          {isGuest ? 'Guest session' : profile?.full_name || user?.email || 'BetaTrace user'}
         </p>
       </div>
 

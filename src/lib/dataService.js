@@ -58,6 +58,19 @@ export class DemoValidationError extends Error {
   }
 }
 
+// Validation messages name API fields (WebMCP agents need them); people see a label instead.
+const FIELD_LABELS = {
+  'glucose.value': 'Glucose', 'meal.carbs': 'Carbs', 'meal.foodName': 'Food name',
+  'insulin.units': 'Units', occurredAt: 'Time',
+}
+
+export function errorText(error, fallback = "Couldn't save. Check your connection and try again.") {
+  const message = error?.message
+  if (!message) return fallback
+  const label = FIELD_LABELS[error.field]
+  return label && message.startsWith(error.field) ? label + message.slice(error.field.length) : message
+}
+
 const demoDataListeners = new Set()
 
 function notifyDemoDataChange(detail) {

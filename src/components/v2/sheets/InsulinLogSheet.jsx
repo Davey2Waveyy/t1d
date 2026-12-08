@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Sheet from '../ui/Sheet';
 import Field, { inputCls } from '../ui/Field';
 import WhenField, { resolveWhen } from '../ui/WhenField';
-import { addInsulinDose, getInsulinDoses } from '../../../lib/dataService';
+import { addInsulinDose, getInsulinDoses, errorText } from '../../../lib/dataService';
 import { useOnline } from '../../../hooks/useOnline';
 import { tapFeedback } from '../../../lib/native';
 
@@ -72,7 +72,7 @@ export default function InsulinLogSheet() {
     setSaving(false);
 
     if (saveError) {
-      setError(saveError.message ?? 'Save failed.');
+      setError(errorText(saveError));
       return;
     }
 

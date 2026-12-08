@@ -1,6 +1,6 @@
 {
-  "name": "Betatrace",
-  "short_name": "Betatrace",
+  "name": "BetaTrace",
+  "short_name": "BetaTrace",
   "description": "Live Dexcom glucose, meals and insulin for Type 1 diabetes.",
   "start_url": "/dashboard",
   "display": "standalone",

@@ -39,7 +39,7 @@ export default function IOSInstallPrompt() {
         >
           <span className="material-symbols-outlined text-primary text-[22px] flex-shrink-0">ios_share</span>
           <p className="flex-1 font-body text-[12.5px] leading-snug text-text-secondary">
-            <strong className="text-text-primary font-medium">Install Betatrace</strong> — tap Share, then Add to Home Screen.
+            <strong className="text-text-primary font-medium">Install BetaTrace</strong> — tap Share, then Add to Home Screen.
           </p>
           <button
             type="button"

@@ -68,10 +68,10 @@ export default {
         xl: '3rem',
       },
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
-        body: ['Instrument Sans', 'system-ui', 'sans-serif'],
+        display: ['-apple-system', 'BlinkMacSystemFont', 'Instrument Sans', 'system-ui', 'sans-serif'],
+        body: ['-apple-system', 'BlinkMacSystemFont', 'Instrument Sans', 'system-ui', 'sans-serif'],
         // ponytail: no monospace UI text; `font-mono` now means sans with tabular figures (see index.css)
-        mono: ['Instrument Sans', 'system-ui', 'sans-serif'],
+        mono: ['-apple-system', 'BlinkMacSystemFont', 'Instrument Sans', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         'body-base': ['15px', { lineHeight: '1.5', fontWeight: '400' }],

@@ -6,13 +6,13 @@
 
 /* ============================================
    BETATRACE — Global styles
-   Fraunces (display) · Instrument Sans (UI) · Spline Sans Mono (data)
+   System font first, so on iPhone the web app reads like the native one (SF Pro); Instrument Sans elsewhere.
    ============================================ */
 
 :root {
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'Instrument Sans', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, 'Instrument Sans', system-ui, sans-serif;
 
   /* Editorial paper palette — landing, marketing, desktop chrome */
   --paper: #f6f3ea;

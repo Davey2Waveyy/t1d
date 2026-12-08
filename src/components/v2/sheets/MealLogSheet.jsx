@@ -4,7 +4,7 @@ import Sheet from '../ui/Sheet';
 import Field, { inputCls } from '../ui/Field';
 import WhenField, { resolveWhen } from '../ui/WhenField';
 import MealPhoto from '../ui/MealPhoto';
-import { addMeal, getMeals } from '../../../lib/dataService';
+import { addMeal, getMeals, errorText } from '../../../lib/dataService';
 import { getMealShortcuts, isStarred, toggleStar } from '../../../lib/mealLibrary';
 import { savePhoto, deletePhoto, getPhotoBlob } from '../../../lib/mealPhotos';
 import { useOnline } from '../../../hooks/useOnline';
@@ -187,7 +187,7 @@ export default function MealLogSheet() {
     setSaving(false);
 
     if (saveError) {
-      setError(saveError.message ?? 'Save failed.');
+      setError(errorText(saveError));
       return;
     }
 
