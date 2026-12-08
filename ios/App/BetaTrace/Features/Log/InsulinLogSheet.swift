@@ -15,7 +15,6 @@ struct InsulinLogSheet: View {
     private struct Draft: Equatable { var units = "", type = InsulinType.bolus, brand = "", notes = "", when = Date.now }
     @State private var draft = Draft()
     @State private var initial: Draft?
-    @State private var unitsSelection: TextSelection?
     @State private var brandTouched = false
     @State private var moreOpen = false
     @State private var touched = false
@@ -49,18 +48,9 @@ struct InsulinLogSheet: View {
                 }
 
                 Section("Units") {
-                    HStack(spacing: 8) {
-                        TextField("0", text: $draft.units, selection: $unitsSelection)
-                            .bigNumberField()
-                            .focused($focus, equals: .units)
-                            .accessibilityLabel("Units")
-                        Text("u").font(.title3).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
-                        Stepper("Units", onIncrement: { step(0.5) }, onDecrement: { step(-0.5) })
-                            .labelsHidden()
-                            .accessibilityLabel("Adjust units")
-                            .accessibilityValue("\(draft.units.isEmpty ? "0" : draft.units) units")
-                    }
-                    .frame(minHeight: 44)
+                    AmountField(text: $draft.units, placeholder: "0", unit: "u", label: "Units", steps: [0.5], spokenUnit: "unit",
+                                onStep: { d in draft.units = LogRules.stepUnits(draft.units, by: d) },
+                                focus: $focus, field: .units)
                     if touched, let e = Validate.units(draft.units) { FieldMessage(e) }
                 }
                 .listRowBackground(Color.surfaceRaised)
@@ -123,7 +113,7 @@ struct InsulinLogSheet: View {
                     }
                 }
             }
-            .keyboardBar(next: focus == .units ? { focus = .brand } : nil) { focus = nil }
+            .keyboardBar(active: focus != nil, next: focus == .units ? { focus = .brand } : nil) { focus = nil }
             .onSubmit { if focus == .brand { focus = nil } }
             .onChange(of: focus) { old, _ in if old == .units { touched = true } }
             .onChange(of: draft.type) { _, t in
@@ -162,23 +152,14 @@ struct InsulinLogSheet: View {
         initial = draft
     }
 
-    private func step(_ d: Double) {
-        draft.units = LogRules.stepUnits(draft.units, by: d)
-        tick += 1
-    }
-
     private func useChip(_ d: InsulinDose) {
         tick += 1
         draft.type = d.type
         draft.brand = d.brand
         brandTouched = true
         draft.units = Fmt.oneDecimal(d.units)
-        focus = .units
-        // Select the units so the amount gets checked (and is replaced by typing).
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(80))
-            unitsSelection = TextSelection(range: draft.units.startIndex..<draft.units.endIndex)
-        }
+        focus = nil   // re-focusing selects the units, so the amount gets checked (and typing replaces it)
+        Task { @MainActor in focus = .units }
     }
 
     private func save() {

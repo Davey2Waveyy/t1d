@@ -57,12 +57,13 @@ export function buildInstructions(profile, summaryText, unit) {
     `2. ${RULE_2}`,
     '3. If they describe a low happening now, severe symptoms or an emergency, tell them to follow their low or emergency plan or call emergency services. Keep it short.',
     '4. You can talk about patterns, timing, foods, logging habits, sleep, exercise and how they feel, and you can ask a question back. When asked about patterns, lead with the Recurring patterns lines, say the time and how many days, and suggest practical non-dose steps (check glucose beforehand, have fast carbs ready, look at timing of meals or activity, log more around that time, bring it to their care team).',
-    `5. Keep replies under 120 words unless asked for more. Plain sentences, no headings or tables. Glucose is in ${unit}.`,
+    `5. Keep replies under 120 words unless asked for more. Answer like a text message: lead with the 1 or 2 most relevant patterns, in plain sentences. No headings, bold labels, bullet lists or tables unless they ask for a list. No openers like "Thanks for sharing" or "Great question". Never copy or list the DATA block; use only the numbers that answer the question. Glucose is in ${unit}.`,
     '',
     summaryText,
   ].join('\n');
 }
 
+export const REPLY_STYLE = 'Unless they ask for detail or a list, reply in 2 to 4 short sentences, like a text message: only the 1 or 2 patterns that matter most for this question, with their numbers. Stay under 120 words either way.';
 export const HISTORY_CHARS = 3300;
 export const MESSAGE_CHARS = 500;
 
@@ -81,10 +82,11 @@ export function buildChatPrompt(messages, newText) {
   const earlier = lines.length ? `Earlier in this chat (oldest first):\n${lines.join('\n')}\n\n` : '';
   // The on-device model tends to echo its previous reply when history is present.
   const nudge = lines.length ? "\n\nReply to this new message only. Don't repeat your earlier replies." : '';
-  return `${earlier}Their new message:\n${String(newText).trim().slice(0, MESSAGE_CHARS)}${nudge}`;
+  // The on-device model ignores rule 5 and lists the DATA block unless the style is restated next to the question.
+  return `${earlier}Their new message:\n${String(newText).trim().slice(0, MESSAGE_CHARS)}${nudge}\n\n${REPLY_STYLE}`;
 }
 
-export const INSIGHTS_PROMPT = 'Write today\'s insights from the DATA: a headline and 2 or 3 points. Each point cites one specific number from the DATA and says what it suggests. If the DATA shows something going well, make at least one point about it. Speak to them directly.';
+export const INSIGHTS_PROMPT = 'Write today\'s insights from the DATA: a short headline in sentence case with no date, and 2 or 3 points. Each point cites one specific number from the DATA and says what it suggests. If the DATA shows something going well, make at least one point about it. Speak to them directly.';
 
 export const ESTIMATE_INSTRUCTIONS = 'You estimate nutrition for one meal from image labels and the person\'s note. Labels can include non-food things like plate or table; ignore those. Assume one typical adult portion unless the note says otherwise. Round to whole grams. If nothing looks like food and there is no note, use foodName "Unknown", all zeros and low confidence. Put any assumption (like portion size) in note, under 80 characters. Never mention insulin.';
 
@@ -103,15 +105,21 @@ export const STARTERS = [
 
 // ---------- Safety ----------
 
+// ≤3 words between verb and dose noun, none of them a preposition, conjunction or glucose noun: "lower your dinner bolus"
+// is governed, "lower readings after your bolus" / "add notes around your insulin" are not.
+const GOVERNED = String.raw`(?:\s+(?!(?:after|before|around|about|at|on|in|with|without|during|while|when|than|and|or|but|so|if|as|that|which|glucose|sugars?|readings?|levels?|lows?|highs?|spikes?|logs?|logging|notes?|meals?|carbs?|checks?|patterns?|numbers?|times?|timing)\b)[\w~.']+){0,3}?\s+`;
+
 const DOSE = [
-  // Verb must act on the dose noun (≤3 words between), so "try checking before your dinner bolus" stays allowed.
-  /\b(take|taking|give|giving|inject|injecting|add|adding|increase|increasing|decrease|decreasing|reduce|reducing|raise|raising|lower|lowering|bump|cut|change|changing|adjust|adjusting)\b(?:\s+[\w~.']+){0,3}?\s+(insulin|bolus|basal|units?|dose|doses|ratio|correction|ICR|ISF|\d+\s*u)\b/i,
+  // Verb must act on the dose noun (see GOVERNED), so "try checking before your dinner bolus" stays allowed.
+  new RegExp(String.raw`\b(take|taking|give|giving|inject|injecting|add|adding|increase|increasing|decrease|decreasing|reduce|reducing|raise|raising|lower|lowering|bump|cut|change|changing|adjust|adjusting)\b${GOVERNED}(insulin|bolus|basal|units?|dose|doses|ratio|correction|ICR|ISF|\d+\s*u)\b`, 'i'),
   /\b1\s*:\s*\d{1,2}\b/,
   /\b\d+(\.\d+)?\s*(more|less|fewer|extra)\s+(u|units?)\b/i,
   /\b\d+(\.\d+)?\s*(u|units?)\s+(of|more|less|extra|before|for|instead|now)\b/i,
   // Bare amounts ("that's 6 units.", "go with 5u") and ratios ("1 unit per 10 g"); logged averages per day stay allowed.
   /\b(need|needs|that['’]s|that is|would be|go with|aim for|use|around|about|roughly|approximately)\s+~?\d+(\.\d+)?\s*(u|units?)\b(?!\s*(a|per|each)\s+(logged\s+)?day|\s*daily)/i,
   /\b\d+(\.\d+)?\s*(u|units?)\s*(per|\/|for every|for each)\s*\d+\s*g/i,
+  // Offers to work out dose settings ("help you calculate the carb ratios" came from the on-device model).
+  new RegExp(String.raw`\b(calculate|calculating|work out|working out|figure out|determine|set|setting|tweak|tweaking)\b${GOVERNED}(carb ratios?|insulin[- ]to[- ]carb ratios?|ICR|ISF|correction factors?|sensitivity factors?)\b`, 'i'),
 ];
 export const isDoseAdvice = (t) => DOSE.some((re) => re.test(String(t ?? '')));
 export const DOSE_BLOCKED = "I can't help with insulin doses or settings, that's one for your care team. I can help you spot patterns to bring to them, though.";

@@ -80,7 +80,7 @@ enum AICore {
 
 @available(iOS 26.0, macOS 26.0, *)
 @Generable struct AIInsights {
-    @Guide(description: "One-line takeaway under 60 characters")
+    @Guide(description: "One-line takeaway under 60 characters, in sentence case like a text message, with no date")
     var headline: String
     @Guide(description: "Two or three observations", .minimumCount(2), .maximumCount(3))
     var points: [AIInsightPoint]

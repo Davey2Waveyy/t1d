@@ -72,6 +72,7 @@ runLogRulesChecks()
 runMealFormatChecks()
 runCoachChecks()
 runNutritionChecks()
+runHomeChecks()
 
 print(failures == 0 ? "logic check: all passed" : "logic check: \(failures) failed")
 exit(failures == 0 ? 0 : 1)

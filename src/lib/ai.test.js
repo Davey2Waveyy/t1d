@@ -9,7 +9,7 @@ vi.mock('@capacitor/core', () => ({
 vi.mock('./native', () => ({ isNativeApp: () => fake.native }));
 
 import {
-  DEFAULT_PROFILE, DOSE_BLOCKED, HISTORY_CHARS, TONES,
+  DEFAULT_PROFILE, DOSE_BLOCKED, HISTORY_CHARS, REPLY_STYLE, TONES,
   aiChat, aiInsights, aiStatus, buildChatPrompt, buildEstimatePrompt, buildInstructions, djb2, isDoseAdvice, loadProfile, saveProfile,
 } from './ai';
 
@@ -45,6 +45,7 @@ describe('buildInstructions', () => {
     expect(text).toContain(RULE_2);
     expect(text).toContain('Glucose is in mmol/L.');
     expect(text).toContain('When asked about patterns, lead with the Recurring patterns lines');
+    expect(text).toContain('Never copy or list the DATA block');
     expect(text.endsWith('\n\nDATA (…)')).toBe(true);
     expect(text).not.toContain('What they told you');
   });
@@ -59,7 +60,7 @@ describe('buildInstructions', () => {
 
 describe('buildChatPrompt', () => {
   it('has no Earlier block without history', () => {
-    expect(buildChatPrompt([], '  hi  ')).toBe('Their new message:\nhi');
+    expect(buildChatPrompt([], '  hi  ')).toBe(`Their new message:\nhi\n\n${REPLY_STYLE}`);
   });
 
   it('keeps the newest whole turns within the budget', () => {
@@ -69,19 +70,23 @@ describe('buildChatPrompt', () => {
     expect(history.length).toBeLessThanOrEqual(HISTORY_CHARS);
     expect(history.endsWith(`You: m39 ${'x'.repeat(200)}`)).toBe(true);
     expect(history).not.toContain('m0 ');
-    expect(prompt.endsWith("Their new message:\nnew\n\nReply to this new message only. Don't repeat your earlier replies.")).toBe(true);
+    expect(prompt.endsWith(`Their new message:\nnew\n\nReply to this new message only. Don't repeat your earlier replies.\n\n${REPLY_STYLE}`)).toBe(true);
     expect(history.startsWith('Them: ') || history.startsWith('You: ')).toBe(true);
   });
 });
 
 describe('isDoseAdvice', () => {
   it.each(['Try taking 2 more units before dinner', 'bump your carb ratio to 1:8', 'increase your basal a little',
-    "For 60 g carbs that's 6 units.", "I'd go with 5 units.", 'That’s 6 units.', 'Take 4u.', 'At 1 unit per 10 g, that works out.', 'Bolus 6u now.', 'Try lowering your dinner bolus.', 'You could cut your evening basal a bit.'])('flags "%s"', (t) => {
+    "For 60 g carbs that's 6 units.", "I'd go with 5 units.", 'That’s 6 units.', 'Take 4u.', 'At 1 unit per 10 g, that works out.', 'Bolus 6u now.', 'Try lowering your dinner bolus.', 'You could cut your evening basal a bit.',
+    'Would you like me to help you calculate the carb ratios for these meals?', "Let's work out your correction factor.", 'Try taking your dinner bolus earlier.', 'Reduce by 2 units.', 'Increase to 8 units at dinner.'])('flags "%s"', (t) => {
     expect(isDoseAdvice(t)).toBe(true);
   });
   it.each(['You logged bolus on 13 of 14 days', 'Your insulin needs might rise after exercise', "That's one for your care team",
     'You logged about 18 units per day.', 'Insulin is mostly bolus-based, with an average of 12 u per day.',
-    'Try checking your glucose at 6:30, before your dinner bolus.', 'Lows around 7pm came about 2h after a dinner bolus on 3 of 4 days.'])('allows "%s"', (t) => {
+    'Try checking your glucose at 6:30, before your dinner bolus.', 'Lows around 7pm came about 2h after a dinner bolus on 3 of 4 days.',
+    'Your glucose tends to run lower in the 2 hours after your dinner bolus.', 'Add a note when you change your pump site or insulin.',
+    'It may help to add more glucose checks around your evening insulin.', 'Readings rise after meals and drop with your bolus.',
+    'Your care team can work out with you whether anything should change.'])('allows "%s"', (t) => {
     expect(isDoseAdvice(t)).toBe(false);
   });
 });

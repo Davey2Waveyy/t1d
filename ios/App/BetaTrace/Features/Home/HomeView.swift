@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Home (§4.1): hero, Dexcom problem line, Log again chips, insights, today strip, recent activity.
+/// Home (§4.1): Dexcom problem line, then the cards the user picked under Edit Home (HomeCard).
 struct HomeView: View {
     @Environment(AppStore.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var chipTick = 0
+    @State private var editing = false
+    @AppStorage("homeCards") private var cardsRaw = HomeCard.defaultsRaw
 
     init() {}
 
@@ -18,12 +20,13 @@ struct HomeView: View {
             } else {
                 VStack(alignment: .leading, spacing: 20) {
                     if store.loadError != nil { errorLine }
-                    GlucoseHeroCard()
                     dexcomProblem
-                    chips
-                    InsightsCard()
-                    today
-                    recent
+                    let cards = HomeCard.decode(cardsRaw)
+                    ForEach(cards) { card($0) }
+                    if cards.isEmpty {
+                        Button("Add cards to Home", systemImage: "plus") { editing = true }
+                            .buttonStyle(.bordered).frame(maxWidth: .infinity).padding(.top, 24)
+                    }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24)
                 .redacted(reason: store.isLoaded ? [] : .placeholder)
@@ -34,6 +37,43 @@ struct HomeView: View {
         .refreshable { await store.syncDexcom() }
         .navigationTitle("Home")
         .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+        .toolbar {
+            if !isEmpty {
+                Button("Edit") { editing = true }.accessibilityLabel("Edit Home")
+            }
+        }
+        .sheet(isPresented: $editing) { HomeEditor(raw: $cardsRaw) }
+    }
+
+    @ViewBuilder private func card(_ c: HomeCard) -> some View {
+        switch c {
+        case .glucose: GlucoseHeroCard()
+        case .insights: InsightsCard()
+        case .logAgain: chips
+        case .today: today
+        case .timeInRange: timeInRange
+        case .lastMeal:
+            entries("Last meal", store.meals.first.map { [EntryRef.meal($0.id)] } ?? [], empty: "No meals logged yet.")
+        case .recentInsulin:
+            entries("Recent insulin", store.doses.prefix(3).map { EntryRef.dose($0.id) }, empty: "No insulin logged yet.")
+        case .recent:
+            entries("Recent", GlucoseStats.recentActivity(meals: store.meals, doses: store.doses, readings: store.readings, limit: 6), empty: nil)
+        }
+    }
+
+    @ViewBuilder private var timeInRange: some View {
+        let day = store.readings(since: .now.addingTimeInterval(-86400))
+        VStack(alignment: .leading, spacing: 8) {
+            if day.isEmpty {
+                Text("Time in range").font(.headline).foregroundStyle(Color.textPrimary).accessibilityAddTraits(.isHeader)
+                Text("No glucose readings in the last 24 hours.").font(.subheadline).foregroundStyle(Color.textSecondary)
+            } else {
+                TimeInRangeBar(readings: day, settings: store.settings)
+                Text("Last 24 hours").font(.caption).foregroundStyle(Color.textMuted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func openSettings() { router.tab = .more; router.morePath = [.settings] }
@@ -126,12 +166,16 @@ struct HomeView: View {
         .accessibilityLabel(a11y)
     }
 
-    @ViewBuilder private var recent: some View {
-        let refs = GlucoseStats.recentActivity(meals: store.meals, doses: store.doses, readings: store.readings, limit: 6)
-        if !refs.isEmpty {
+    /// Titled list of entry rows; `empty: nil` hides the card when there's nothing to show.
+    @ViewBuilder private func entries(_ title: String, _ refs: [EntryRef], empty: String?) -> some View {
+        if !refs.isEmpty || empty != nil {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader("Recent")
+                SectionHeader(title)
                 VStack(spacing: 0) {
+                    if refs.isEmpty, let empty {
+                        Text(empty).font(.subheadline).foregroundStyle(Color.textSecondary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                     ForEach(Array(refs.enumerated()), id: \.element) { i, ref in
                         if i > 0 { Divider().overlay(Color.borderSubtle).padding(.leading, 56) }
                         Button { router.edit(ref) } label: { EntryRow(ref).padding(.vertical, 6) }

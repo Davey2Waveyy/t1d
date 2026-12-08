@@ -32,10 +32,14 @@ struct CoachView: View {
         }
         .background(Color.surfaceBase)
         .navigationTitle(name)
-        .navigationSubtitle(Text("\(Image(systemName: "lock.fill")) On-device · private"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
+            // navigationSubtitle drops Image interpolation, so the lock needs the subtitle toolbar slot.
+            ToolbarItem(placement: .subtitle) {
+                Label("On-device · private", systemImage: "lock.fill")
+                    .labelStyle(.titleAndIcon).font(.footnote).foregroundStyle(Color.textMuted)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("New chat", systemImage: "square.and.pencil", action: newChat)
                     .disabled(store.chat.isEmpty || streaming != nil)
@@ -97,20 +101,24 @@ struct CoachView: View {
             g.contentOffset.y + g.contentInsets.top + g.containerSize.height >= g.contentSize.height - 40
         } action: { _, bottom in atBottom = bottom }
         .onChange(of: streaming) { if atBottom { scrollToBottom() } }
-        .overlay(alignment: .bottom) {
-            if !atBottom {
-                Button { scrollToBottom() } label: {
-                    Label("Jump to latest", systemImage: "arrow.down")
-                        .font(.subheadline.weight(.medium)).padding(.horizontal, 16).frame(minHeight: 44)
+        // safeAreaBar (not an overlay) so neither the composer nor Jump to latest ever covers reply text;
+        // the hard edge effect stops text showing through the glass.
+        .safeAreaBar(edge: .bottom) {
+            VStack(spacing: 4) {
+                if !atBottom {
+                    Button { scrollToBottom() } label: {
+                        Label("Jump to latest", systemImage: "arrow.down")
+                            .font(.subheadline.weight(.medium)).padding(.horizontal, 16).frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .padding(.bottom, 8)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                composer
             }
+            .animation(reduceMotion ? nil : .snappy, value: atBottom)
         }
-        .animation(reduceMotion ? nil : .snappy, value: atBottom)
-        .safeAreaInset(edge: .bottom) { composer }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
     }
 
     private var disclaimer: some View {
@@ -122,7 +130,7 @@ struct CoachView: View {
     private func bubble(_ m: ChatMessage) -> some View {
         let user = m.role == .user
         let stopped = m.stopped ? Text(m.text.isEmpty ? "Stopped" : " · Stopped").foregroundStyle(Color.textMuted) : Text("")
-        let body = user ? AttributedString(m.text) : Self.inlineMarkdown(m.text)
+        let body = user ? AttributedString(m.text) : CoachPrompts.markdown(m.text)
         return HStack {
             if user { Spacer(minLength: 48) }
             Text("\(Text(body))\(stopped)")
@@ -146,18 +154,13 @@ struct CoachView: View {
         }
     }
 
-    /// The on-device model sometimes writes **bold**; render inline markdown instead of showing the asterisks.
-    private static func inlineMarkdown(_ s: String) -> AttributedString {
-        (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
-    }
-
     private func streamingBubble(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 if text.isEmpty {
                     Text("Looking through your logs for patterns to share.").redacted(reason: .placeholder)
                 } else {
-                    Text(Self.inlineMarkdown(text)).textSelection(.enabled)
+                    Text(CoachPrompts.markdown(text)).textSelection(.enabled)
                 }
             }
             .font(.body).foregroundStyle(Color.textPrimary)

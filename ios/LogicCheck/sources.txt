@@ -10,6 +10,7 @@ BetaTrace/Logic/GlucoseStats.swift
 BetaTrace/Logic/LogRules.swift
 BetaTrace/Logic/MealFormat.swift
 BetaTrace/Logic/MealResponse.swift
+BetaTrace/Logic/HomeLayout.swift
 BetaTrace/AI/CoachPrompts.swift
 BetaTrace/AI/DataSummary.swift
 BetaTrace/Nutrition/NutritionMatcher.swift

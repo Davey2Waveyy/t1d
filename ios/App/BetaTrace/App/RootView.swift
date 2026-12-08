@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var launch = Launch.loading
     @State private var migration = CapacitorMigration()
+    @State private var logMenu = false
 
     private enum Launch: Equatable { case loading, migrating, failed(String), ready }
     private var launched: Bool { launch == .ready }
@@ -115,7 +116,9 @@ struct RootView: View {
 
     private var tabs: some View {
         @Bindable var router = router
-        return TabView(selection: $router.tab) {
+        // "+" is a tab so iOS 26 draws it as the separate glass circle beside the tab bar; selecting it opens the Log menu instead.
+        let selection = Binding(get: { router.tab }, set: { if $0 == .log { logMenu = true } else { router.tab = $0 } })
+        return TabView(selection: selection) {
             Tab("Home", systemImage: "house", value: AppTab.home) { NavigationStack { HomeView() } }
             Tab("Glucose", systemImage: "waveform.path.ecg", value: AppTab.glucose) { NavigationStack { GlucoseView() } }
             Tab("Meals", systemImage: "fork.knife", value: AppTab.meals) { NavigationStack { MealsView() } }
@@ -127,13 +130,21 @@ struct RootView: View {
                         case .settings: SettingsView()
                         case .coach: CoachView()
                         case .coachSettings: CoachSettingsView()
+                        case .widgets: WidgetsGuideView()
                         }
                     }
                 }
             }
+            Tab("Log", systemImage: "plus", value: AppTab.log, role: .search) { Color.surfaceBase }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .logAccessory(hidden: router.tab == .more && router.morePath.last == .coach)
+        .confirmationDialog("Log", isPresented: $logMenu) {
+            Button("Meal", systemImage: "fork.knife") { router.sheet = .newMeal() }
+            Button("Meal photo", systemImage: "camera") { router.sheet = .newMeal(photoFirst: true) }
+            Button("Insulin", systemImage: "syringe") { router.sheet = .newInsulin() }
+            Button("Glucose", systemImage: "drop") { router.sheet = .newGlucose }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: logMenu) { _, open in open }
         .sheet(item: $router.sheet) { route in sheet(route).undoToast(store) }
         .background(Color.surfaceBase)
     }
@@ -160,57 +171,5 @@ private struct MissingEntry: View {
             router.sheet = nil
             store.toast = Toast(message: "That entry no longer exists")
         }
-    }
-}
-
-private extension View {
-    /// The coach hides the tab bar so its composer owns the bottom edge; the Log accessory must go too.
-    // ponytail: on 26.0 the accessory stays visible in the coach (isEnabled: is 26.1+); drop the branch when the target moves.
-    @ViewBuilder func logAccessory(hidden: Bool) -> some View {
-        if #available(iOS 26.1, *) {
-            tabViewBottomAccessory(isEnabled: !hidden) { LogAccessory() }
-        } else {
-            tabViewBottomAccessory { LogAccessory() }
-        }
-    }
-}
-
-/// §1.2: three buttons when expanded; one "Log" menu when the tab bar is minimised.
-private struct LogAccessory: View {
-    @Environment(Router.self) private var router
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    @State private var tick = 0
-
-    var body: some View {
-        Group {
-            if placement == .inline {
-                Menu {
-                    item("Meal", "fork.knife", .newMeal())
-                    item("Meal photo", "camera", .newMeal(photoFirst: true))
-                    item("Insulin", "syringe", .newInsulin())
-                    item("Glucose", "drop", .newGlucose)
-                } label: {
-                    Label("Log", systemImage: "plus.circle.fill").frame(maxWidth: .infinity, minHeight: 44)
-                }
-            } else {
-                HStack(spacing: 0) {
-                    item("Meal", "fork.knife", .newMeal(), a11y: "Log meal")
-                        .contextMenu { item("Meal photo", "camera", .newMeal(photoFirst: true)) }
-                    item("Insulin", "syringe", .newInsulin(), a11y: "Log insulin")
-                    item("Glucose", "drop", .newGlucose, a11y: "Log glucose")
-                }
-            }
-        }
-        .sensoryFeedback(.impact(weight: .light), trigger: tick)
-    }
-
-    private func item(_ title: String, _ symbol: String, _ route: SheetRoute, a11y: String? = nil) -> some View {
-        Button {
-            tick += 1
-            router.sheet = route
-        } label: {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .accessibilityLabel(a11y ?? "Log \(title.lowercased())")
     }
 }

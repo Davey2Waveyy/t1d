@@ -25,6 +25,9 @@ struct MoreView: View {
                 NavigationLink(value: MorePage.insulin) {
                     MoreRow("Insulin", subtitle: "History", symbol: "syringe", tint: .insulin)
                 }
+                NavigationLink(value: MorePage.widgets) {
+                    MoreRow("Widgets", subtitle: "Home Screen and Lock Screen", symbol: "square.grid.2x2", tint: .ink)
+                }
                 NavigationLink(value: MorePage.settings) {
                     MoreRow("Settings", subtitle: "Dexcom, targets, coach, data", symbol: "gearshape", tint: .textSecondary)
                 }

@@ -27,14 +27,14 @@ private func runPromptChecks() {
     check(!t.contains(String(repeating: "a", count: 401)) && t.contains("an app where Sam logs"), "about cut, callMe")
     check(CoachPrompts.tones[.straight]!.label == "Straight-talking", "tone label")
 
-    check(CoachPrompts.chatPrompt([], newText: "  hi  ") == "Their new message:\nhi", "no history")
+    check(CoachPrompts.chatPrompt([], newText: "  hi  ") == "Their new message:\nhi\n\n\(CoachPrompts.replyStyle)", "no history")
     let msgs = (0..<40).map { ChatMessage(role: $0 % 2 == 1 ? .coach : .user, text: "m\($0) " + String(repeating: "x", count: 200), at: .now) }
     let prompt = CoachPrompts.chatPrompt(msgs, newText: "new")
     let history = prompt.components(separatedBy: "\n\nTheir new message:")[0].replacingOccurrences(of: "Earlier in this chat (oldest first):\n", with: "")
     check(history.utf16.count <= CoachPrompts.historyChars, "history budget \(history.utf16.count)")
     check(history.hasSuffix("You: m39 " + String(repeating: "x", count: 200)) && !history.contains("m0 "), "newest kept, oldest dropped")
     check(history.hasPrefix("Them: ") || history.hasPrefix("You: "), "whole lines")
-    check(prompt.hasSuffix("Their new message:\nnew\n\nReply to this new message only. Don't repeat your earlier replies."), "anti-echo nudge")
+    check(prompt.hasSuffix("Their new message:\nnew\n\nReply to this new message only. Don't repeat your earlier replies.\n\n\(CoachPrompts.replyStyle)"), "anti-echo + style nudge")
 
     // AIProfile lenient decoder (contract §3.1).
     let dec = { (json: String) in try! JSONDecoder().decode(AIProfile.self, from: Data(json.utf8)) }
@@ -55,13 +55,17 @@ private func runSafetyChecks() {
     for s in ["Try taking 2 more units before dinner", "bump your carb ratio to 1:8", "increase your basal a little",
               "For 60 g carbs that's 6 units.", "I'd go with 5 units.", "That’s 6 units.", "Take 4u.",
               "At 1 unit per 10 g, that works out.", "Bolus 6u now.", "Try lowering your dinner bolus.", "You could cut your evening basal a bit.",
-              "Would you like me to help you calculate the carb ratios for these meals?", "Let's work out your correction factor."] {
+              "Would you like me to help you calculate the carb ratios for these meals?", "Let's work out your correction factor.",
+              "Try taking your dinner bolus earlier.", "Could you set your ICR a bit lower?", "Reduce by 2 units.", "Increase to 8 units at dinner."] {
         check(CoachPrompts.isDoseAdvice(s), "flags: \(s)")
     }
     for s in ["You logged bolus on 13 of 14 days", "Your insulin needs might rise after exercise", "That's one for your care team",
               "You logged about 18 units per day.", "Insulin is mostly bolus-based, with an average of 12 u per day.",
               "Try checking your glucose at 6:30, before your dinner bolus.", "Lows around 7pm came about 2h after a dinner bolus on 3 of 4 days.",
-              "Spaghetti bolognese had 74 g carbs and the largest rise."] {
+              "Spaghetti bolognese had 74 g carbs and the largest rise.",
+              "Your glucose tends to run lower in the 2 hours after your dinner bolus.", "Add a note when you change your pump site or insulin.",
+              "It may help to add more glucose checks around your evening insulin.", "Readings rise after meals and drop with your bolus.",
+              "Your care team can work out with you whether anything should change.", "What patterns do you see this week?"] {
         check(!CoachPrompts.isDoseAdvice(s), "allows: \(s)")
     }
     let a = CoachPrompts.filterStream(["Around", "Around 7pm", "Around 7pm you dip."])
@@ -75,6 +79,16 @@ private func runSafetyChecks() {
     check(CoachPrompts.filterInsights(Insights(headline: "Good week", points: pts))?.points.map(\.text) == ["In range 74%.", "Lows around 7pm on 3 days."], "insights drop dose point")
     check(CoachPrompts.filterInsights(Insights(headline: "Take 4u.", points: pts)) == nil, "dose headline → nil")
     check(CoachPrompts.filterInsights(Insights(headline: "Ok", points: Array(pts.prefix(2)))) == nil, "< 2 safe points → nil")
+    for (raw, want) in [("Dec 7: Glucose Levels in Range", "Glucose levels in range"), ("Today — Evenings Need a Look", "Evenings need a look"),
+                        ("Steady days, evenings need a look", "Steady days, evenings need a look"), ("Most Time in Range at 74% TIR", "Most time in range at 74% TIR"),
+                        ("lows cluster around 7pm", "Lows cluster around 7pm")] {
+        check(CoachPrompts.sentenceCase(raw) == want, "sentenceCase \(raw) → \(CoachPrompts.sentenceCase(raw))")
+    }
+    check(CoachPrompts.instructions(AIProfile(), summary: "DATA", unit: .mmol).contains("Never copy or list the DATA block"), "no DATA dump rule")
+    let md = CoachPrompts.markdown("## Glucose Levels\n**In range**: 74%\n- Lows at *7pm*\n* Highs **after breakfast")
+    check(String(md.characters) == "Glucose Levels\nIn range: 74%\n• Lows at 7pm\n• Highs after breakfast", "markdown text: \(String(md.characters))")
+    check(String(CoachPrompts.markdown("Thanks for sharing! Lows cluster at 7pm.").characters) == "Lows cluster at 7pm.", "filler opener stripped")
+    check(md.runs.contains { $0.inlinePresentationIntent == .stronglyEmphasized } && md.runs.contains { $0.inlinePresentationIntent == .emphasized }, "markdown bold/italic")
 }
 
 // MARK: aiSummary.test.js fixtures

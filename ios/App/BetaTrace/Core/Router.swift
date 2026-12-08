@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 // Contract §3.3.
-enum AppTab: Hashable { case home, glucose, meals, more }
-enum MorePage: Hashable { case insulin, settings, coach, coachSettings }
+enum AppTab: Hashable { case home, glucose, meals, more, log }   // log: the "+" tab; opens the Log menu, never selected
+enum MorePage: Hashable { case insulin, settings, coach, coachSettings, widgets }
 
 enum SheetRoute: Identifiable, Hashable {
     case newMeal(prefill: FavouriteMeal? = nil, photoFirst: Bool = false)

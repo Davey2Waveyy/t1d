@@ -19,6 +19,7 @@
 		230FFFB33BE65FFC79B28A3C /* CapacitorMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE31E703A1E86A58E5316F25 /* CapacitorMigration.swift */; };
 		2312B8153A28371B7B46DC23 /* FoodBreakdownEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6B82E83847B0F352A0F369 /* FoodBreakdownEditor.swift */; };
 		2DC286EEDD3EA8030292225E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B4C27FC809FBB836E1916BA /* RootView.swift */; };
+		3344C486C1F044860C468355 /* HomeLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27B9570E597CCCC354AA69D3 /* HomeLayout.swift */; };
 		365BEED8A9AEDCD611FEF71F /* DataSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEAAA92C8A474A616E21509A /* DataSummary.swift */; };
 		373DB916BD3678BF478D6211 /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECACF9299701294E12F4CAFB /* MoreView.swift */; };
 		45037952E569B384B9419A36 /* MealLogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6E64C5178EED0D6BBBA35BB /* MealLogSheet.swift */; };
@@ -50,6 +51,7 @@
 		8A7315369D8842F4BAE30C37 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3AAB0ED571D87F52ADE82D6D /* PrivacyInfo.xcprivacy */; };
 		8B9A841A0BDF6D650BF8A65B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2FC9297CF0A695F41ECC8F98 /* PrivacyInfo.xcprivacy */; };
 		905F639366DF3C9879D5F480 /* FileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95AC770CB867C350E488612 /* FileStore.swift */; };
+		9460F1178932334E623DF0AF /* WidgetsGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9AE2143C8C4AC5DDB861C15 /* WidgetsGuideView.swift */; };
 		A335DCAF8F1C48B9C3AB924E /* QuickLogWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FBA48BD890FE0003969BC09 /* QuickLogWidget.swift */; };
 		A721231D91006F6B410CC84D /* LegacyImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C73DFBB46D85CD2882AF8DC9 /* LegacyImport.swift */; };
 		AB6CE708B7493369BCB9063E /* InsulinHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5545F3A297AB83D6BB7E24FD /* InsulinHistoryView.swift */; };
@@ -57,6 +59,7 @@
 		B7E019E88181F202DF06BCB4 /* GlucoseLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D296018F6C0A0836C616E452 /* GlucoseLogic.swift */; };
 		C7E6ACCF4EE452129446A18E /* GlucoseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A35E8CA67F92216134D6E5 /* GlucoseView.swift */; };
 		C919DD4BC445F535D26E1797 /* CoachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073E98839349476004655E1B /* CoachView.swift */; };
+		CC8DC6B008FAB656F17181EA /* HomeEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02981ADC7D71C86C345ECBA /* HomeEditor.swift */; };
 		CDEBB64237AC68C2DF6566FB /* GlucoseHeroCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65263D8735EAFD0DD0A478D0 /* GlucoseHeroCard.swift */; };
 		D362FD345D63C076187FA240 /* PreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0452AA871A09101261990969 /* PreviewData.swift */; };
 		D7D67AE97D05B7B3BFF50C3B /* AICore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A29235A1C8000244D2B38A /* AICore.swift */; };
@@ -112,6 +115,7 @@
 		1DA9A82EAEDA9D54C309709E /* MealsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MealsView.swift; sourceTree = "<group>"; };
 		23584CCFF7B99E463FF306DB /* DataSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DataSection.swift; sourceTree = "<group>"; };
 		262A9422F09A375E07DB7A1E /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		27B9570E597CCCC354AA69D3 /* HomeLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeLayout.swift; sourceTree = "<group>"; };
 		2927CFFB3B74816E1F6D5E63 /* DexcomSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DexcomSync.swift; sourceTree = "<group>"; };
 		2DADF3546F7F38D96E2977C0 /* GlucoseLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseLoader.swift; sourceTree = "<group>"; };
 		2DB3DDF268ACED8681C0F5E3 /* GlucoseStats.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseStats.swift; sourceTree = "<group>"; };
@@ -153,6 +157,7 @@
 		A82864AB4121669119ADD451 /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		BE31E703A1E86A58E5316F25 /* CapacitorMigration.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CapacitorMigration.swift; sourceTree = "<group>"; };
 		BEAAA92C8A474A616E21509A /* DataSummary.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DataSummary.swift; sourceTree = "<group>"; };
+		C02981ADC7D71C86C345ECBA /* HomeEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeEditor.swift; sourceTree = "<group>"; };
 		C73DFBB46D85CD2882AF8DC9 /* LegacyImport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LegacyImport.swift; sourceTree = "<group>"; };
 		C777661F7AADBC1A23E7EFC8 /* BetaTraceWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BetaTraceWidgetsBundle.swift; sourceTree = "<group>"; };
 		D296018F6C0A0836C616E452 /* GlucoseLogic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseLogic.swift; sourceTree = "<group>"; };
@@ -168,6 +173,7 @@
 		F0A35E8CA67F92216134D6E5 /* GlucoseView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlucoseView.swift; sourceTree = "<group>"; };
 		F8E6E2BFEC055C888BA46846 /* InsulinLogSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InsulinLogSheet.swift; sourceTree = "<group>"; };
 		F95AC770CB867C350E488612 /* FileStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileStore.swift; sourceTree = "<group>"; };
+		F9AE2143C8C4AC5DDB861C15 /* WidgetsGuideView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetsGuideView.swift; sourceTree = "<group>"; };
 		FBFE163550EC5BDF45BDF31A /* WidgetSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetSync.swift; sourceTree = "<group>"; };
 		FF4782B50C9552F5E6959959 /* Router.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -231,6 +237,7 @@
 			children = (
 				65263D8735EAFD0DD0A478D0 /* GlucoseHeroCard.swift */,
 				81DE2CF64B1FB3645A2F98DA /* HomeView.swift */,
+				C02981ADC7D71C86C345ECBA /* HomeEditor.swift */,
 			);
 			name = Home;
 			path = Home;
@@ -372,6 +379,7 @@
 				30CE4B34265083139F431B51 /* LogRules.swift */,
 				00DDE14467C242D0BE8BC5BA /* MealFormat.swift */,
 				3E7B640C642CBD99B7AE49F6 /* MealResponse.swift */,
+				27B9570E597CCCC354AA69D3 /* HomeLayout.swift */,
 			);
 			name = Logic;
 			path = Logic;
@@ -427,6 +435,7 @@
 			children = (
 				5545F3A297AB83D6BB7E24FD /* InsulinHistoryView.swift */,
 				ECACF9299701294E12F4CAFB /* MoreView.swift */,
+				F9AE2143C8C4AC5DDB861C15 /* WidgetsGuideView.swift */,
 			);
 			name = More;
 			path = More;
@@ -614,6 +623,9 @@
 				230FFFB33BE65FFC79B28A3C /* CapacitorMigration.swift in Sources */,
 				905F639366DF3C9879D5F480 /* FileStore.swift in Sources */,
 				F6B076D7DC4E5E004E714B15 /* LogFormParts.swift in Sources */,
+				CC8DC6B008FAB656F17181EA /* HomeEditor.swift in Sources */,
+				9460F1178932334E623DF0AF /* WidgetsGuideView.swift in Sources */,
+				3344C486C1F044860C468355 /* HomeLayout.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

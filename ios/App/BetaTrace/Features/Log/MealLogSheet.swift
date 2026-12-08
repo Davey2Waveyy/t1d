@@ -12,7 +12,6 @@ struct MealLogSheet: View {
     @Environment(Router.self) private var router
     @Environment(CoachEngine.self) private var coach
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private enum Field { case name, carbs, notes }
     @FocusState private var focus: Field?
@@ -90,7 +89,7 @@ struct MealLogSheet: View {
                     }
                 }
             }
-            .keyboardBar(next: focus == .name ? { focus = .carbs } : nil) { focus = nil }
+            .keyboardBar(active: focus != nil, next: focus == .name ? { focus = .carbs } : nil) { focus = nil }
             .onSubmit { focus = focus == .name ? .carbs : nil }
             .onChange(of: focus) { old, _ in if let old { touched.insert(old) } }
             .onChange(of: draft.items) { if carbsFollowBreakdown { matchBreakdown() } }
@@ -215,25 +214,10 @@ struct MealLogSheet: View {
 
     private var carbsSection: some View {
         Section("Carbs") {
-            let field = HStack(alignment: .firstTextBaseline, spacing: 6) {
-                TextField("0", text: Binding(get: { draft.carbs }, set: { draft.carbs = $0; carbsFollowBreakdown = false }))
-                    .bigNumberField()
-                    .multilineTextAlignment(.center)
-                    .focused($focus, equals: .carbs)
-                    .accessibilityLabel("Carbs in grams")
-                Text("g").font(.title3).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
-            }
-            Group {
-                if typeSize.isAccessibilitySize {
-                    VStack(spacing: 8) {
-                        field
-                        HStack { stepButton(-5); stepButton(-1); stepButton(1); stepButton(5) }
-                    }
-                } else {
-                    HStack(spacing: 6) { stepButton(-5); stepButton(-1); field; stepButton(1); stepButton(5) }
-                }
-            }
-            .frame(minHeight: 44)
+            AmountField(text: Binding(get: { draft.carbs }, set: { draft.carbs = $0; carbsFollowBreakdown = false }),
+                        placeholder: "0", unit: "g", label: "Carbs in grams", steps: [1, 5], spokenUnit: "gram",
+                        onStep: { d in draft.carbs = LogRules.stepCarbs(draft.carbs, by: d); carbsFollowBreakdown = false },
+                        focus: $focus, field: .carbs)
 
             if touched.contains(.carbs), let e = Validate.carbs(draft.carbs) { FieldMessage(e) }
             if isEstimated { FieldMessage("Estimated, check before saving", kind: .caution) }
@@ -252,22 +236,6 @@ struct MealLogSheet: View {
             }
         }
         .listRowBackground(Color.surfaceRaised)
-    }
-
-    private func stepButton(_ d: Double) -> some View {
-        Button {
-            draft.carbs = LogRules.stepCarbs(draft.carbs, by: d)
-            carbsFollowBreakdown = false
-            tick += 1
-        } label: {
-            Text(d > 0 ? "+\(Int(d))" : "−\(Int(-d))")
-                .font(.subheadline.weight(.semibold)).monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(Color.surfaceOverlay, in: .circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(d > 0 ? "Add \(Int(d)) \(d == 1 ? "gram" : "grams")" : "Subtract \(Int(-d)) \(d == -1 ? "gram" : "grams")")
     }
 
     private var breakdownSection: some View {

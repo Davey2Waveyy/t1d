@@ -23,6 +23,8 @@ struct BetaTraceApp: App {
     }()
     @State private var coach = CoachEngine()
 
+    init() { _ = SoftwareKeyboard.shared }
+
     var body: some Scene {
         WindowGroup {
             RootView()

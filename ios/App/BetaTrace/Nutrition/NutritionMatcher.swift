@@ -178,14 +178,26 @@ final class NutritionMatcher: Sendable {
             return history.sorted { $0.value > $1.value }.compactMap { byId[$0.key] }.prefix(limit).map { $0 }
         }
         var score: [Int: Double] = [:]
+        var exact = false
         for (phrase, idx) in aliasIndex {
             let s: Double = phrase == q ? 100 : phrase.hasPrefix(q) ? 60 : (q.count >= 3 && phrase.contains(q)) ? 30
                 : (q.count >= 4 && Self.lev(phrase, q) <= 1) ? 20 : 0
             guard s > 0 else { continue }
+            exact = exact || s == 100
             for (rank, i) in idx.enumerated() { score[i] = max(score[i] ?? 0, s - Double(rank)) }
         }
-        return score.map { ($0.key, $0.value + Double(min(history[foods[$0.key].id] ?? 0, 20)) * 2) }
-            .sorted { ($0.1, -$0.0) > ($1.1, -$1.0) }.prefix(limit).map { foods[$0.0] }
+        // Rank by what the user sees: "ban"/"banana" offered Muffin (alias "banana muffin") above Banana.
+        // Name prefix 70 > alias prefix 60 > alias-only prefix whose name lacks the query 45 > substring 30 > typo 20;
+        // after an exact hit, alias-only foods are dropped. Ties: shorter name first.
+        let name = { (i: Int) in Self.tokens(self.foods[i].name).joined(separator: " ") }
+        for (i, s) in score where s < 90 {
+            let n = name(i)
+            if n.hasPrefix(q) { score[i] = max(s, 70) }
+            else if s >= 55, !n.contains(q) { score[i] = s - 15 }
+        }
+        if exact { score = score.filter { $0.value >= 90 || name($0.key).contains(q) } }
+        return score.map { (i: $0.key, s: $0.value + Double(min(history[foods[$0.key].id] ?? 0, 20)) * 2, len: foods[$0.key].name.count) }
+            .sorted { ($0.s, -$0.len, -$0.i) > ($1.s, -$1.len, -$1.i) }.prefix(limit).map { foods[$0.i] }
     }
 
     // MARK: Text utils

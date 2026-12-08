@@ -42,14 +42,9 @@ struct GlucoseLogSheet: View {
                     .listRowBackground(Color.surfaceRaised)
             }
             Section("Reading") {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    TextField(unit == .mmol ? "5.6" : "100", text: $draft.value)
-                        .bigNumberField()
-                        .focused($focus, equals: .value)
-                        .accessibilityLabel("Reading in \(unit.label)")
-                    Text(unit.label).font(.body).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
-                }
-                .frame(minHeight: 44)
+                // Neutral placeholder: a plausible-looking number reads like a prefilled reading.
+                AmountField(text: $draft.value, placeholder: "\u{2014}", unit: unit.label, label: "Reading in \(unit.label)",
+                            focus: $focus, field: .value)
                 if !hints.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         FieldMessage("That's outside the \(unit.label) range. Did you mean:", kind: .caution)
@@ -97,7 +92,7 @@ struct GlucoseLogSheet: View {
                 }
             }
         }
-        .keyboardBar(next: focus == .value ? { focus = .notes } : nil) { focus = nil }
+        .keyboardBar(active: focus != nil, next: focus == .value ? { focus = .notes } : nil) { focus = nil }
         .onChange(of: focus) { old, _ in if old == .value { touched = true } }
         .sensoryFeedback(.success, trigger: savedTick)
         .sensoryFeedback(.warning, trigger: errorTick)

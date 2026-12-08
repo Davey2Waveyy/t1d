@@ -101,7 +101,7 @@ struct InsightsCard: View {
 
     private func points(_ i: Insights) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(i.headline).font(.body.weight(.semibold)).foregroundStyle(Color.textPrimary)
+            Text(CoachPrompts.sentenceCase(i.headline)).font(.body.weight(.semibold)).foregroundStyle(Color.textPrimary)
             ForEach(Array(i.points.enumerated()), id: \.offset) { _, p in
                 let k = Self.kind(p.kind)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

@@ -51,6 +51,10 @@ func runNutritionChecks() {
     check(m.search("piz").first?.category == "pizza", "search piz prefix")
     check(m.search("", history: ["latte": 9, "bagel": 4]).map(\.id) == ["latte", "bagel"], "empty search = recent foods by count")
     check(m.search("dex4").first?.id == "glucose_tab", "search glucose tabs")
+    let bananaHits = m.search("banana").map(\.id)
+    check(bananaHits.first == "banana" && !bananaHits.contains("blueberry_muffin"), "search banana: no muffin: \(bananaHits)")
+    check(m.search("ban").first?.id == "banana", "search ban: Banana first: \(m.search("ban").map(\.id))")
+    check(m.search("banana muff").map(\.id).contains("blueberry_muffin"), "search banana muff still finds muffin")
 
     // 8. Table anchors (USDA-typical)
     func food(_ id: String) -> Food { m.food(id)! }
