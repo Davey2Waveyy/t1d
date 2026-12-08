@@ -19,7 +19,7 @@ struct MoreView: View {
             Section {
                 if coach.status != .osTooOld {
                     NavigationLink(value: MorePage.coach) {
-                        MoreRow(store.aiProfile.name, subtitle: "Your on-device coach", symbol: "sparkles", tint: .ink)
+                        MoreRow(store.aiProfile.name, subtitle: "Your on-device coach", symbol: "text.bubble", tint: .ink)
                     }
                 }
                 NavigationLink(value: MorePage.insulin) {
@@ -62,8 +62,8 @@ private struct MoreRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.body).foregroundStyle(tint)
-                .frame(width: 36, height: 36).background(tint.opacity(0.14), in: .rect(cornerRadius: 9))
+            Image(systemName: symbol).font(.body).foregroundStyle(Color.textSecondary)
+                .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body).foregroundStyle(Color.textPrimary)

@@ -13,8 +13,9 @@ extension Color {
     static let glucoseNormal  = Color(dark: 0x3DBE8B,       light: 0x17967A)
     static let glucoseHigh    = Color(dark: 0xE5A93B,       light: 0xA86E10)
     static let glucoseLow     = Color(dark: 0xEC6B85,       light: 0xBB4A63)
-    static let carbs          = Color(dark: 0x4FB8E8,       light: 0x1F93C0)
-    static let insulin        = Color(dark: 0xA78BFA,       light: 0x7A5FD0)
+    // ponytail: carbs/insulin kept as names but neutral — colour is reserved for glucose state; charts tell them apart by marker shape.
+    static let carbs          = Color(dark: 0xEDEDEF,       light: 0x16171A)
+    static let insulin        = Color(dark: 0xA0A3A8,       light: 0x5F6268)
     static let textPrimary    = Color(dark: 0xEDEDEF,       light: 0x16171A)
     static let textSecondary  = Color(dark: 0xA0A3A8,       light: 0x5F6268)
     static let textMuted      = Color(dark: 0x6E7177,       light: 0x8C8F94)

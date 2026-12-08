@@ -153,7 +153,7 @@ struct HomeView: View {
 
     private func stat(_ title: String, _ value: String, caption: String, symbol: String, tint: Color, a11y: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(title, systemImage: symbol).font(.caption).foregroundStyle(tint).lineLimit(1)
+            Label(title, systemImage: symbol).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1)
             Text(value).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textPrimary)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text(caption).font(.caption2).foregroundStyle(Color.textMuted).lineLimit(1)

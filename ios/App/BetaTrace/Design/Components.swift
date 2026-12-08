@@ -68,8 +68,8 @@ struct EntryRow: View {
         if let id = c.photoId, let img = store.image(id) {
             Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 10))
         } else {
-            Image(systemName: c.symbol).font(.body).foregroundStyle(c.tint)
-                .frame(width: 44, height: 44).background(c.tint.opacity(0.14), in: .rect(cornerRadius: 10))
+            Image(systemName: c.symbol).font(.body).foregroundStyle(Color.textSecondary)
+                .frame(width: 44, height: 44).background(Color.surfaceOverlay, in: .rect(cornerRadius: 10))
         }
     }
 }

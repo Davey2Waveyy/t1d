@@ -169,7 +169,7 @@ struct MealLogSheet: View {
                 if let detail { Text(detail).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(1) }
             }
             Spacer(minLength: 8)
-            Text(carbs).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.carbs)
+            Text(carbs).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textPrimary)
         }
         .frame(minHeight: 44)
         .contentShape(.rect)
@@ -178,7 +178,7 @@ struct MealLogSheet: View {
     private func textEstimateChip(_ est: MealEstimate) -> some View {
         let summary = est.items.map { "\($0.food.name) ×\(MealItem.fmt($0.servings))" }.joined(separator: ", ")
         return HStack(spacing: 10) {
-            Image(systemName: "sparkle.magnifyingglass").foregroundStyle(Color.carbs).accessibilityHidden(true)
+            Image(systemName: "list.bullet").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("≈ \(Fmt.grams(est.totals.carbs))").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textPrimary)
                 Text(summary).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(2)
@@ -260,7 +260,7 @@ struct MealLogSheet: View {
             MealPhotoField(photoId: $draft.photoId)
             if let id = draft.photoId, store.image(id) != nil, !estimateBusyOrShown(for: id) {
                 Button { runEstimate(id) } label: {
-                    Label("Estimate from photo", systemImage: "sparkles").frame(minHeight: 44)
+                    Label("Estimate from photo", systemImage: "camera.viewfinder").frame(minHeight: 44)
                 }
                 .buttonStyle(.borderless)
             }

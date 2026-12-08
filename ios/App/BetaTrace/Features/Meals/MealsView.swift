@@ -203,9 +203,9 @@ private struct EntryActions: ViewModifier {
                 Button("Delete", systemImage: "trash", role: .destructive) { store.delete(ref) }
             }
             .swipeActions(edge: .leading) {
-                Button("Log again", systemImage: "arrow.counterclockwise") { router.logAgain(ref, store: store) }.tint(.carbs)
+                Button("Log again", systemImage: "arrow.counterclockwise") { router.logAgain(ref, store: store) }.tint(.gray)
                 if favouriteName != nil {
-                    Button(starred ? "Unfavourite" : "Favourite", systemImage: starred ? "star.slash" : "star") { toggleStar() }.tint(.glucoseHigh)
+                    Button(starred ? "Unfavourite" : "Favourite", systemImage: starred ? "star.slash" : "star") { toggleStar() }.tint(.orange)
                 }
             }
             .contextMenu {

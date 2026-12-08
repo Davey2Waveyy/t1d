@@ -53,7 +53,7 @@ struct CoachView: View {
 
     private var notReady: some View {
         ContentUnavailableView {
-            Label(store.aiProfile.enabled ? "\(name) isn’t available" : "\(name) is turned off", systemImage: "sparkles")
+            Label(store.aiProfile.enabled ? "\(name) isn’t available" : "\(name) is turned off", systemImage: "text.bubble")
         } description: {
             Text(store.aiProfile.enabled
                  ? (CoachPrompts.statusFix[coach.status] ?? "Apple Intelligence isn’t available on this iPhone.")

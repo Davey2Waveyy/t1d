@@ -76,7 +76,7 @@ struct HomeEditor: View {
     private func symbol(_ c: HomeCard) -> String {
         switch c {
         case .glucose: "chart.xyaxis.line"
-        case .insights: "sparkles"
+        case .insights: "text.bubble"
         case .logAgain: "arrow.counterclockwise"
         case .today: "calendar"
         case .timeInRange: "target"
