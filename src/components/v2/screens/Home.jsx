@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import GlucoseHero from '../cards/GlucoseHero';
 import QuickLog from '../cards/QuickLog';
+import InsightsCard from '../cards/InsightsCard';
 import ActivityRow from '../cards/ActivityRow';
 import EmptyState from '../ui/EmptyState';
 import EntrySheet from '../sheets/EntrySheet';
 import { getDexcomConnection, subscribeToDexcomChanges, explainDexcomError } from '../../../lib/dexcomShare';
 import { useDashboardData } from '../../../hooks/useDashboardData';
+import { useAiStatus } from '../../../hooks/useAi';
 import { useSettings } from '../../../contexts/SettingsContext';
 import { getThresholds, toDisplayGlucose } from '../../../lib/glucoseUnits';
 
@@ -80,6 +82,7 @@ export default function Home() {
   const navigate = useNavigate();
   const { loading, error, stats, glucose, meals, insulin, recentActivity } = useDashboardData();
   const [selected, setSelected] = useState(null);
+  const { ready: aiReady, profile } = useAiStatus();
 
   if (loading) return <HomeSkeleton />;
 
@@ -119,6 +122,8 @@ export default function Home() {
           <DexcomProblem />
 
           <QuickLog meals={meals} />
+
+          {aiReady && <InsightsCard profile={profile} />}
 
           <section aria-labelledby="today-heading" className="flex flex-col gap-sm">
             <h2 id="today-heading" className="font-body text-[18px] font-semibold text-text-primary">Today</h2>

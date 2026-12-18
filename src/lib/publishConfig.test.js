@@ -37,21 +37,17 @@ test('sanitizeStoredSettings falls back to safe defaults for invalid payloads', 
   assert.deepEqual(sanitizeStoredSettings('bad-value'), DEFAULT_SETTINGS);
 });
 
-test('sanitizeSessionSettings keeps sensitive integration values in session scope only', () => {
+test('sanitizeSessionSettings drops unknown keys, including the retired Gemini settings', () => {
   const sanitized = sanitizeSessionSettings({
     timezone: 'Europe/London',
     enableAiInsights: true,
     geminiApiKey: 'AIza-secret',
   });
 
-  assert.deepEqual(sanitized, {
-    ...DEFAULT_SESSION_SETTINGS,
-    enableAiInsights: true,
-    geminiApiKey: 'AIza-secret',
-  });
+  assert.deepEqual(sanitized, DEFAULT_SESSION_SETTINGS);
 });
 
-test('mergeSettings combines persisted preferences with session credentials', () => {
+test('mergeSettings keeps persisted preferences and drops retired session keys', () => {
   const settings = mergeSettings(
     {
       timezone: 'Europe/London',
@@ -69,8 +65,5 @@ test('mergeSettings combines persisted preferences with session credentials', ()
     timezone: 'Europe/London',
     glucoseUnit: 'mmol/L',
     darkMode: false,
-    ...DEFAULT_SESSION_SETTINGS,
-    enableAiInsights: true,
-    geminiApiKey: 'AIza-secret',
   });
 });

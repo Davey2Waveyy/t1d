@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getMealShortcuts, subscribeToMealLibrary } from '../../../lib/mealLibrary';
 
-const buttonCls = 'bg-surface-raised border border-border-subtle rounded-lg text-text-primary font-body hover:border-border-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
+const buttonCls = 'bg-surface-raised border border-border-subtle rounded-lg text-text-primary font-body hover:border-border-default active:scale-[0.97] transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary';
 
 // One-tap meal shortcuts (the Log button in the bottom bar covers new entries). Shortcuts only prefill the meal sheet; the user still presses Save.
 export default function QuickLog({ meals = [] }) {
@@ -20,7 +20,7 @@ export default function QuickLog({ meals = [] }) {
     <section aria-labelledby="quicklog-title" className="flex flex-col gap-sm">
       <h2 id="quicklog-title" className="font-body text-body-base font-semibold text-text-primary">Log again</h2>
       {(
-        <ul aria-label="Meal shortcuts" className="flex gap-sm overflow-x-auto -mx-md px-md pb-1 snap-x">
+        <ul aria-label="Meal shortcuts" className="flex gap-sm overflow-x-auto -mx-md px-md pb-1 snap-x snap-mandatory overscroll-x-contain no-scrollbar">
           {shortcuts.map((meal) => (
             <li key={meal.key} className="shrink-0 snap-start">
               <button

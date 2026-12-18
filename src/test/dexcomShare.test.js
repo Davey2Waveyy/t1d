@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { setWidgetConfig, reloadWidgets } from '../lib/native';
+
+vi.mock('../lib/native', () => ({ setWidgetConfig: vi.fn(), reloadWidgets: vi.fn(), isNativeApp: () => false }));
 import {
   connectDexcom, syncDexcom, disconnectDexcom, getDexcomConnection, getDexcomGlucose,
   parseShareReading, mergeReadings, explainDexcomError, subscribeToDexcomChanges,
@@ -28,7 +31,7 @@ function fakeDexcom({ password = 'right', sessionValid = true, readings = [readi
   return { fetchImpl, calls, state };
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
 
 describe('parseShareReading', () => {
   it('reads Dexcom dates, values and trends (string or number)', () => {
@@ -133,6 +136,27 @@ describe('connect + sync', () => {
     expect(events).toEqual(['connect', 'disconnect']);
     expect(getDexcomConnection()).toBeNull();
     expect(getDexcomGlucose()).toEqual([]);
+  });
+});
+
+describe('iOS widgets', () => {
+  it('hands the login to the widgets only when staying signed in, and takes it back on disconnect', async () => {
+    await connectDexcom({ accountName: ' me ', password: 'right', region: 'us', remember: true }, { fetchImpl: fakeDexcom().fetchImpl, now: NOW });
+    expect(setWidgetConfig).toHaveBeenLastCalledWith({ dexcom: { accountName: 'me', password: 'right', region: 'us' } });
+    await connectDexcom({ accountName: 'me', password: 'right' }, { fetchImpl: fakeDexcom().fetchImpl, now: NOW });
+    expect(setWidgetConfig).toHaveBeenLastCalledWith({ dexcom: null });
+    disconnectDexcom();
+    expect(setWidgetConfig).toHaveBeenLastCalledWith({ dexcom: null });
+  });
+
+  it('reloads widgets after a successful sync, and clears their login when Dexcom rejects it', async () => {
+    await connectDexcom({ accountName: 'me', password: 'right', remember: true }, { fetchImpl: fakeDexcom().fetchImpl, now: NOW });
+    await syncDexcom({ fetchImpl: fakeDexcom().fetchImpl, now: NOW });
+    expect(reloadWidgets).toHaveBeenCalledTimes(1);
+    setWidgetConfig.mockClear();
+    await syncDexcom({ fetchImpl: fakeDexcom({ password: 'new', sessionValid: false }).fetchImpl });
+    expect(setWidgetConfig).toHaveBeenCalledWith({ dexcom: null });
+    expect(reloadWidgets).toHaveBeenCalledTimes(1);
   });
 });
 

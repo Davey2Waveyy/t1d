@@ -80,7 +80,8 @@ export function useDashboardData({ glucoseHours = 24 } = {}) {
 
   useEffect(() => {
     let cancelled = false;
-    setState((current) => ({ ...current, loading: true }));
+    // Skeleton only before the first load; a Dexcom sync or new entry refreshes in place instead of blanking Home.
+    setState((current) => (current.loaded ? current : { ...current, loading: true }));
 
     // Only the primitives actually read below are in the dependency array;
     // deriving this here (rather than reading the outer `settings` object)
@@ -97,6 +98,7 @@ export function useDashboardData({ glucoseHours = 24 } = {}) {
 
         setState({
           loading: false,
+          loaded: true,
           error: glucoseResult.error ?? mealsResult.error ?? insulinResult.error ?? null,
           stats: calculateStats(glucose, meals, insulin, getThresholds(effectSettings)),
           recentActivity: buildRecentActivity(meals, insulin, glucose, effectSettings),

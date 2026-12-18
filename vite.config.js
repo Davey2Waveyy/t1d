@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null, // registered in main.jsx, web only
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: false,
       workbox: {
@@ -31,6 +32,7 @@ export default defineConfig({
     include: [
       'src/test/**/*.test.js',
       'src/hooks/**/*.test.js',
+      'src/lib/ai*.test.js',
       'src/components/**/*.test.jsx',
     ],
     passWithNoTests: true,

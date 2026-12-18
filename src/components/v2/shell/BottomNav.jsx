@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { tapFeedback } from '../../../lib/native';
 
 const items = [
   { to: '/dashboard', icon: 'home', label: 'Home', end: true },
@@ -16,7 +17,7 @@ export default function BottomNav({ onPressLog }) {
       ))}
       <button
         type="button"
-        onClick={onPressLog}
+        onClick={() => { tapFeedback(); onPressLog(); }}
         aria-label="Open log menu"
         className="group flex flex-col items-center justify-center text-text-secondary w-16 h-full -mt-7"
       >

@@ -8,6 +8,8 @@ import StepperInput from '../ui/StepperInput';
 import BackLink from '../ui/BackLink';
 import ScreenSkeleton from '../ui/Skeleton';
 import DexcomSection from '../settings/DexcomSection';
+import AiCoachSection from '../settings/AiCoachSection';
+import { aiNative } from '../../../lib/ai';
 
 const DEFAULT_FORM = {
   timezone: 'America/New_York',
@@ -129,11 +131,12 @@ export default function MoreSettings() {
         <BackLink to="/dashboard/more" label="More" />
         <h1 className="font-body text-title-lg text-text-primary">Settings</h1>
         <p className="font-body text-body-base text-text-secondary">
-          {isGuest ? 'Guest session' : profile?.full_name || user?.email || 'Betatrace user'}
+          {isGuest ? 'Guest session' : profile?.full_name || user?.email || 'BetaTrace user'}
         </p>
       </div>
 
     <DexcomSection />
+    {aiNative() && <AiCoachSection />}
     <form onSubmit={save} className="flex flex-col gap-md">
       {status && (
         <p className={`rounded-lg border px-md py-sm text-body-base ${status === 'Saved.' ? 'border-primary/20 bg-primary/10 text-primary' : 'border-glucose-low/20 bg-glucose-low/10 text-glucose-low'}`}>{status}</p>
@@ -149,7 +152,7 @@ export default function MoreSettings() {
                   key={unit}
                   type="button"
                   onClick={() => setGlucoseUnit(unit)}
-                  className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${
+                  className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${
                     form.glucoseUnit === unit ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -193,14 +196,14 @@ export default function MoreSettings() {
             <button
               type="button"
               onClick={() => setForm((current) => ({ ...current, darkMode: true }))}
-              className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
             >
               Dark
             </button>
             <button
               type="button"
               onClick={() => setForm((current) => ({ ...current, darkMode: false }))}
-              className={`rounded-md px-sm py-2 font-mono text-data-mono transition-colors ${!form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`rounded-md px-sm py-2 font-mono text-data-mono transition active:scale-95 ${!form.darkMode ? 'bg-primary text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}
             >
               Light
             </button>

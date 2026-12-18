@@ -31,13 +31,13 @@ export default function WhenField({ value, onChange }) {
   // A prefilled time shows in the picker, so what will be saved is visible.
   const [picking, setPicking] = useState(Boolean(value));
   const chip = (active) =>
-    `h-11 px-sm rounded-lg border font-body text-body-base whitespace-nowrap ${active ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-text-secondary'}`;
+    `h-11 px-sm rounded-lg border active:scale-[0.97] transition-transform font-body text-body-base whitespace-nowrap ${active ? 'border-transparent bg-primary text-on-primary' : 'border-border-default bg-surface-raised text-text-secondary'}`;
 
   return (
     // Not <Field>: that wraps a <label>, and a label around several buttons would click the first one.
     <div className="flex flex-col gap-xs">
       <span id="when-label" className="text-label-caps text-text-secondary">When</span>
-      <div className="flex gap-xs overflow-x-auto" role="group" aria-labelledby="when-label">
+      <div className="flex flex-wrap gap-xs" role="group" aria-labelledby="when-label">
         {QUICK.map((q) => (
           <button
             key={q.label}

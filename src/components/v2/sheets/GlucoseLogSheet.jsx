@@ -4,8 +4,9 @@ import Sheet from '../ui/Sheet';
 import Field, { inputCls } from '../ui/Field';
 import WhenField, { resolveWhen } from '../ui/WhenField';
 import { isDexcomConnected } from '../../../lib/dexcomShare';
-import { addGlucoseReading } from '../../../lib/dataService';
+import { addGlucoseReading, errorText } from '../../../lib/dataService';
 import { useOnline } from '../../../hooks/useOnline';
+import { tapFeedback } from '../../../lib/native';
 import { useSettings } from '../../../contexts/SettingsContext';
 import { toMgDl } from '../../../lib/glucoseUnits';
 
@@ -40,10 +41,11 @@ export default function GlucoseLogSheet() {
     setSaving(false);
 
     if (saveError) {
-      setError(saveError.message ?? 'Save failed - check connection.');
+      setError(errorText(saveError));
       return;
     }
 
+    tapFeedback();
     close();
   }
 

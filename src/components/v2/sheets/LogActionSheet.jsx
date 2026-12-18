@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import Sheet from '../ui/Sheet';
+import { tapFeedback } from '../../../lib/native';
 
 const actions = [
   { to: '/dashboard/glucose/log', icon: 'water_drop', label: 'Glucose', description: 'Fingerstick or meter reading' },
@@ -12,6 +13,7 @@ export default function LogActionSheet({ open, onOpenChange }) {
   const location = useLocation();
 
   const choose = (to) => {
+    tapFeedback();
     onOpenChange(false);
     navigate(to, { state: { background: location.pathname } });
   };
@@ -24,7 +26,7 @@ export default function LogActionSheet({ open, onOpenChange }) {
             key={action.to}
             type="button"
             onClick={() => choose(action.to)}
-            className="w-full min-h-11 flex items-center gap-md p-md bg-surface-raised border border-border-subtle rounded-lg text-left hover:bg-surface-overlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition-colors"
+            className="w-full min-h-11 flex items-center gap-md p-md bg-surface-raised border border-border-subtle rounded-lg text-left hover:bg-surface-overlay active:bg-surface-overlay active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition"
           >
             <span className="material-symbols-outlined text-text-secondary" aria-hidden="true">{action.icon}</span>
             <span className="flex-1 min-w-0">

@@ -32,3 +32,6 @@ out
 *.sln
 *.sw?
 .vercel
+
+# iOS release + screenshot outputs (scripts/testflight.sh, scripts/app-store-screens.sh)
+/build/

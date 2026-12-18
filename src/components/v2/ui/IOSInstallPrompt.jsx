@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { isNativeApp } from '../../../lib/native';
 
 const KEY = 'iosInstallPromptShown';
 
@@ -7,7 +8,7 @@ export default function IOSInstallPrompt() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem(KEY)) return undefined;
+    if (isNativeApp() || localStorage.getItem(KEY)) return undefined; // the iOS app is already installed
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     const isStandalone = window.navigator.standalone;
@@ -38,7 +39,7 @@ export default function IOSInstallPrompt() {
         >
           <span className="material-symbols-outlined text-primary text-[22px] flex-shrink-0">ios_share</span>
           <p className="flex-1 font-body text-[12.5px] leading-snug text-text-secondary">
-            <strong className="text-text-primary font-medium">Install Betatrace</strong> — tap Share, then Add to Home Screen.
+            <strong className="text-text-primary font-medium">Install BetaTrace</strong> — tap Share, then Add to Home Screen.
           </p>
           <button
             type="button"

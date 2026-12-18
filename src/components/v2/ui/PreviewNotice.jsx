@@ -33,11 +33,11 @@ export default function PreviewNotice({ onAccept }) {
 
         <div className="flex flex-col gap-sm font-body text-[14px] leading-relaxed text-text-secondary">
           <p>
-            Betatrace is a preview demo for personal logging and pattern review. It is not medical advice,
+            BetaTrace is a preview demo for personal logging and pattern review. It is not medical advice,
             diagnosis, treatment, or an emergency tool.
           </p>
           <p>
-            Do not use Betatrace to make insulin dosing, correction, or treatment decisions. Use your prescribed
+            Do not use BetaTrace to make insulin dosing, correction, or treatment decisions. Use your prescribed
             care plan and talk with a qualified clinician before changing therapy.
           </p>
           <p>
